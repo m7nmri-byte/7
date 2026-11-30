@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AuthCard } from "@/components/AuthCard";
+import { PasswordCard } from "@/components/PasswordCard";
 import { useSession } from "@/components/SessionProvider";
 import { btnGhost } from "@/components/styles";
 
@@ -36,6 +37,8 @@ export default function LoginPage() {
               تسجيل الخروج
             </button>
           </div>
+
+          <PasswordCard email={session.user.email ?? ""} />
         </div>
       ) : (
         <AuthCard />

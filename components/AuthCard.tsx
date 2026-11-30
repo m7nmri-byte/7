@@ -81,6 +81,31 @@ export function AuthCard() {
     }
   };
 
+  /**
+   * استعادة كلمة المرور.
+   *
+   * الرابط يعود إلى ‎/login‎، وهناك تكون الجلسة قائمة فتظهر بطاقة
+   * تعيين كلمة المرور نفسها — فلا حاجة إلى شاشةٍ ثانية لنفس العمل.
+   */
+  const sendReset = async () => {
+    setError(null);
+    setNote(null);
+    if (!email.trim()) {
+      setError("اكتب بريدك أوّلًا ثم اطلب الاستعادة");
+      return;
+    }
+    setBusy(true);
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/login`,
+    });
+    setBusy(false);
+    if (err) {
+      setError(friendlyError(err));
+      return;
+    }
+    setNote("أُرسل رابط الاستعادة إلى بريدك — افتحه ثم عيّن كلمة مرور جديدة");
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-edge bg-card p-6">
       <h2 className="text-lg font-semibold">تسجيل الدخول</h2>
@@ -160,6 +185,16 @@ export function AuthCard() {
       <button onClick={submit} disabled={busy} className={`${btnPrimary} w-full`}>
         {busy ? "..." : mode === "login" ? "تسجيل الدخول" : "إنشاء حساب"}
       </button>
+
+      {mode === "login" && (
+        <button
+          onClick={() => void sendReset()}
+          disabled={busy}
+          className="text-xs text-muted transition-colors hover:text-ink"
+        >
+          نسيت كلمة المرور؟
+        </button>
+      )}
 
       <button
         onClick={() => {
