@@ -41,7 +41,7 @@ export function Expenses({
 
   const monthLabel = (key: string) => {
     const [y, m] = key.split("-");
-    return new Intl.DateTimeFormat("ar-SA", { month: "long", year: "numeric" }).format(
+    return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { month: "long", year: "numeric" }).format(
       new Date(Number(y), Number(m) - 1, 1),
     );
   };

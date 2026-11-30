@@ -134,7 +134,7 @@ export function RangeCharts({
       label:
         bucketSize > 1
           ? ""
-          : new Date(`${slice[0]}T12:00:00`).toLocaleDateString("ar-SA-u-ca-gregory", {
+          : new Date(`${slice[0]}T12:00:00`).toLocaleDateString("ar-SA-u-nu-latn-ca-gregory", {
               day: "numeric",
               month: "numeric",
             }),

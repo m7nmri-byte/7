@@ -1,17 +1,17 @@
-const nf = new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 2 });
+const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 });
 
 export const money = (n: number | null | undefined) =>
   `${nf.format(Number(n) || 0)} ر.س`;
 
 export const num = (n: number | null | undefined) => nf.format(Number(n) || 0);
 
-const dateFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   day: "numeric",
   month: "short",
   year: "numeric",
 });
 
-const timeFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const timeFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   hour: "numeric",
   minute: "2-digit",
 });

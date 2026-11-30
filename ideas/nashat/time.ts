@@ -70,14 +70,14 @@ export function fmt12(h: number) {
 
 /* ---------- أسماء الأيام ---------- */
 
-const arDateFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const arDateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   weekday: "long",
   year: "numeric",
   month: "long",
   day: "numeric",
 });
 
-const arShortFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const arShortFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   day: "numeric",
   month: "short",
 });

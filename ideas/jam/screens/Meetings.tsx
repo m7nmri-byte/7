@@ -60,7 +60,7 @@ export function Meetings({
 
   const monthLabel = (key: string) => {
     const [y, mo] = key.split("-");
-    return new Intl.DateTimeFormat("ar-SA", { month: "long", year: "numeric" }).format(
+    return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { month: "long", year: "numeric" }).format(
       new Date(Number(y), Number(mo) - 1, 1),
     );
   };

@@ -2,7 +2,14 @@ import type { Expense, Item, Sale, SaleLine, Settings, Stock } from "./types";
 
 /* ===================== عرض ===================== */
 
-const nf = new Intl.NumberFormat("ar-SA", {
+/**
+ * أرقام لاتينية مع لغةٍ عربية.
+ *
+ * "ar-SA" وحدها تُخرج أرقامًا عربية (٢٬٧٥٠)، والرقم الخام في JSX
+ * يبقى لاتينيًّا — فتختلط الصورتان في الشاشة الواحدة. وnu-latn
+ * يوحّدهما على اللاتينية ويُبقي أسماء الشهور عربية.
+ */
+const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
@@ -19,7 +26,7 @@ export const money = (n: number | null | undefined) =>
 
 export const qtyText = (n: number | null | undefined) => nf.format(Number(n) || 0);
 
-const dateFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   day: "numeric",
   month: "short",
   year: "numeric",

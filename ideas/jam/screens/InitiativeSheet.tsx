@@ -10,7 +10,7 @@ import { initiativeProgress, planMonths, sumValues } from "./strategy-core";
 
 const monthLabel = (key: string) => {
   const [y, m] = key.split("-");
-  return new Intl.DateTimeFormat("ar-SA", { month: "short" }).format(
+  return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { month: "short" }).format(
     new Date(Number(y), Number(m) - 1, 1),
   );
 };

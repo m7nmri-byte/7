@@ -12,7 +12,7 @@ import { InitiativeSheet } from "./InitiativeSheet";
 
 const monthLabel = (key: string) => {
   const [y, m] = key.split("-");
-  return new Intl.DateTimeFormat("ar-SA", { month: "short", year: "2-digit" }).format(
+  return new Intl.DateTimeFormat("ar-SA-u-nu-latn", { month: "short", year: "2-digit" }).format(
     new Date(Number(y), Number(m) - 1, 1),
   );
 };

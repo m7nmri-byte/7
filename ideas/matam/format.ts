@@ -1,4 +1,4 @@
-const nf = new Intl.NumberFormat("ar-SA", {
+const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });
@@ -29,12 +29,12 @@ export const taxIn = (total: number, percent: number) => {
   return (Number(total) || 0) * (rate / (100 + rate));
 };
 
-const timeFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const timeFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   hour: "numeric",
   minute: "2-digit",
 });
 
-const dateFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   day: "numeric",
   month: "short",
 });
