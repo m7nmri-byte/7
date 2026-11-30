@@ -102,6 +102,7 @@ export default function MawaridView() {
                 income={incomeList}
                 steps={stepList}
                 onOpenSource={setOpen}
+                onChanged={refresh}
                 go={setSection}
               />
             )}

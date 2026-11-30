@@ -1,20 +1,32 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Income, Skill, Source, SourceSkill, Step } from "../types";
-import { STATUS, STATUS_ORDER, STATUS_TONE } from "../types";
+import { STATUS, STATUS_TONE } from "../types";
+import { patch, save } from "../db";
 import {
   byMonth,
   earnedBySkill,
   earnedBySource,
+  isOverdue,
   nudges,
-  potentialTotal,
+  sortSources,
+  stepsOf,
   sumIncome,
 } from "../core";
-import { money, monthKey, num, today } from "../money";
-import { Card, Empty, rGhost } from "../ui";
+import { fmtDate, money, monthKey, num, today } from "../money";
+import { Card, Empty, rField, rGhost, rPrimary } from "../ui";
 import type { SectionKey } from "../nav";
 
+/**
+ * الخريطة لوحُ عملٍ لا تقرير.
+ *
+ * كانت أرقامًا ورسومًا، وهي مع دفترٍ في أوّله أصفارٌ وشريطٌ رماديّ
+ * لا تقول شيئًا ولا يُفعل بها شيء. وصاحب الموارد يفتح هذا ليعمل:
+ * يُعلّم خطوةً أنجزها، ويكتب التالية، ويرى أين وصل في كلّ جانب.
+ * فالعمل أوّلًا، والتحليل بعده — ولا يظهر التحليل إلّا حين يكون
+ * تحته رقمٌ يحلَّل.
+ */
 export function Map({
   sources,
   skills,
@@ -22,6 +34,7 @@ export function Map({
   income,
   steps,
   onOpenSource,
+  onChanged,
   go,
 }: {
   sources: Source[];
@@ -30,26 +43,28 @@ export function Map({
   income: Income[];
   steps: Step[];
   onOpenSource: (s: Source) => void;
+  onChanged: () => void;
   go: (s: SectionKey) => void;
 }) {
-  const months = useMemo(() => byMonth(income), [income]);
   const earned = useMemo(() => earnedBySource(income), [income]);
+  const months = useMemo(() => byMonth(income), [income]);
   const skillEarn = useMemo(() => earnedBySkill(income, links), [income, links]);
   const todo = useMemo(() => nudges(sources, steps, income), [sources, steps, income]);
 
-  const now = monthKey(today());
-  const prevDate = new Date();
-  prevDate.setMonth(prevDate.getMonth() - 1);
-  const prev = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
+  /** الحيّة وحدها على اللوح — والمصروف عنه لا يُعمل عليه */
+  const board = useMemo(
+    () => sortSources(sources.filter((s) => s.status !== "dropped"), earned),
+    [sources, earned],
+  );
 
-  const year = today().slice(0, 4);
-  const thisMonth = months.get(now) ?? 0;
-  const lastMonth = months.get(prev) ?? 0;
-  const thisYear = sumIncome(income.filter((i) => i.earned_on.startsWith(year)));
+  const thisMonth = months.get(monthKey(today())) ?? 0;
   const allTime = sumIncome(income);
-  const potential = potentialTotal(sources);
 
-  /** ترتيب الموارد بما أدخلت — الستّة الأولى تكفي لتعرف أين المال */
+  const tally = useMemo(() => {
+    const done = steps.filter((s) => s.done).length;
+    return { done, total: steps.length };
+  }, [steps]);
+
   const ranked = useMemo(
     () =>
       sources
@@ -66,25 +81,16 @@ export function Map({
         .map((k) => ({ skill: k, got: skillEarn.get(k.id) ?? 0 }))
         .filter((r) => r.got > 0)
         .sort((a, b) => b.got - a.got)
-        .slice(0, 3),
+        .slice(0, 4),
     [skills, skillEarn],
   );
-
-  const spread = useMemo(() => {
-    const live = sources.filter((s) => s.status !== "dropped");
-    return STATUS_ORDER.filter((k) => k !== "dropped").map((k) => ({
-      key: k,
-      n: live.filter((s) => s.status === k).length,
-      total: live.length,
-    }));
-  }, [sources]);
 
   if (sources.length === 0) {
     return (
       <div className="flex flex-col items-center gap-4">
         <Empty
           title="الخريطة فارغة"
-          hint="ابدأ بذكر كل ما قد يأتيك منه دخل — ولو كان فكرةً لم تبدأ بعد. ثم اربط كلًّا منها بمهاراتك وخطواتها."
+          hint="ابدأ بذكر كل ما قد يأتيك منه دخل — ولو كان فكرةً لم تبدأ بعد. ثم اكتب تحت كلٍّ خطوته التالية."
         />
         <button onClick={() => go("sources")} className={rGhost}>
           أضف أوّل مورد
@@ -93,204 +99,258 @@ export function Map({
     );
   }
 
-  const delta = thisMonth - lastMonth;
-
   return (
     <div className="flex flex-col gap-5">
-      {/* ===== الرقم الذي يتصدّر ===== */}
-      <Card>
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-r-dim">دخل هذا الشهر</span>
-          <span className="mark text-4xl font-bold tabular-nums">{money(thisMonth)}</span>
-          {lastMonth > 0 && (
-            <span
-              className="text-xs"
-              style={{ color: delta >= 0 ? "var(--r-ok)" : "var(--r-danger)" }}
-            >
-              {delta >= 0 ? "أعلى من" : "أقلّ من"} الشهر الماضي بـ
-              <span className="mark"> {money(Math.abs(delta))}</span>
-            </span>
-          )}
-        </div>
+      {/* ===== سطرٌ واحد يجمع ما يهمّ ===== */}
+      <section className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5 rounded-2xl border border-r-line bg-r-surface px-4 py-3 text-xs shadow-r-sm">
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-r-faint">هذا الشهر</span>
+          <span className="mark font-bold text-r-brand">{money(thisMonth)}</span>
+        </span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-r-faint">منذ البداية</span>
+          <span className="mark font-semibold">{money(allTime)}</span>
+        </span>
+        <span className="flex items-baseline gap-1.5">
+          <span className="text-r-faint">الخطوات</span>
+          <span className="mark font-semibold">
+            {num(tally.done)}/{num(tally.total)}
+          </span>
+        </span>
+        <span className="flex-1" />
+        <button onClick={() => go("sources")} className="text-[11px] font-semibold text-r-brand">
+          + مورد
+        </button>
+      </section>
 
-        <div className="mt-4 grid max-w-3xl grid-cols-2 border-t border-r-line pt-4 sm:grid-cols-4">
-          <Figure label="الشهر الماضي" value={money(lastMonth)} />
-          <Figure label={`سنة ${year}`} value={money(thisYear)} divider />
-          <Figure label="منذ البداية" value={money(allTime)} divider />
-          <Figure label="مقدَّر شهريًّا" value={money(potential)} divider faint />
-        </div>
-      </Card>
-
-      {/**
-       * اللوحات الأربع في شبكةٍ لا في أشرطةٍ متتابعة.
-       * الشريط الممتدّ عبر شاشةٍ عريضة يضع طرفيه بعيدين وبينهما
-       * فراغ، فيُقرأ مفكّكًا. والشبكة تملأ العرض بما يفيد.
-       */}
-      <div className="grid items-start gap-5 xl:grid-cols-2">
       {/* ===== ما يحتاج التفاتًا ===== */}
       {todo.length > 0 && (
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-r-dim">ما يحتاج التفاتًا</h3>
-            <span className="mark text-[11px] text-r-faint">{num(todo.length)}</span>
-          </div>
-
-          <div className="flex flex-col divide-y divide-r-line">
-            {todo.slice(0, 5).map((n) => (
-              <button
-                key={`${n.kind}:${n.source.id}`}
-                onClick={() => onOpenSource(n.source)}
-                className="flex items-center gap-3 py-2.5 text-start transition-colors hover:text-r-brand"
-              >
-                <span
-                  className="size-1.5 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor:
-                      n.kind === "overdue"
-                        ? "var(--r-danger)"
-                        : n.kind === "quiet"
-                          ? "var(--r-info)"
-                          : n.kind === "no-step"
-                            ? "var(--r-warn)"
-                            : "var(--r-faint)",
-                  }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-medium">{n.source.name}</span>
-                  <span className="block truncate text-[11px] text-r-faint">
-                    {n.kind === "overdue" &&
-                      `${n.step?.title} — تأخّرت ${num(n.days ?? 0)} يومًا`}
-                    {n.kind === "quiet" &&
-                      `حالُه (يدرّ) ولم يدخل منه شيء منذ ${num(n.days ?? 0)} يومًا`}
-                    {n.kind === "no-step" && "لا خطوة تالية — ما الذي بعده؟"}
-                    {n.kind === "stale" && `فكرةٌ لم تُمسّ منذ ${num(n.days ?? 0)} يومًا`}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {todo.length > 5 && (
-            <button onClick={() => go("steps")} className="self-start text-[11px] text-r-brand">
-              وبقيّتها في الخطوات ←
-            </button>
-          )}
-        </Card>
-      )}
-
-      {/* ===== أين يأتي المال ===== */}
-      {ranked.length > 0 && (
-        <Card className="flex flex-col gap-3">
-          <h3 className="text-xs font-semibold text-r-dim">من أين يأتي</h3>
-          <div className="flex flex-col gap-2.5">
-            {ranked.map(({ source: s, got }) => (
-              <button
-                key={s.id}
-                onClick={() => onOpenSource(s)}
-                className="flex items-center gap-3 text-start"
-              >
-                <span className="w-28 shrink-0 truncate text-xs">{s.name}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-r-raised">
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: `${(got / ranked[0].got) * 100}%`,
-                      backgroundColor: STATUS_TONE[s.status],
-                    }}
-                  />
-                </span>
-                <span className="mark w-24 shrink-0 text-end text-[11px] text-r-dim">
-                  {money(got)}
-                </span>
-              </button>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* ===== أين تقف مواردك ===== */}
-      <Card className="flex flex-col gap-3">
-        <h3 className="text-xs font-semibold text-r-dim">أين تقف مواردك</h3>
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-r-raised">
-          {spread.map(
-            (s) =>
-              s.n > 0 && (
-                <span
-                  key={s.key}
-                  title={`${STATUS[s.key]} · ${num(s.n)}`}
-                  style={{
-                    width: `${(s.n / Math.max(1, s.total)) * 100}%`,
-                    backgroundColor: STATUS_TONE[s.key],
-                  }}
-                />
-              ),
-          )}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-          {spread.map((s) => (
-            <span key={s.key} className="flex items-baseline gap-1.5 text-[11px] text-r-dim">
-              <span
-                className="inline-block size-1.5 rounded-full"
-                style={{ backgroundColor: STATUS_TONE[s.key] }}
-              />
-              {STATUS[s.key]}
-              <span className="mark text-r-faint">{num(s.n)}</span>
-            </span>
-          ))}
-        </div>
-      </Card>
-
-      {/* ===== أثمرُ مهاراتك ===== */}
-      {topSkills.length > 0 && (
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-semibold text-r-dim">أثمرُ مهاراتك</h3>
-            <button onClick={() => go("skills")} className="text-[11px] text-r-brand">
-              الكل ←
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {topSkills.map(({ skill, got }) => (
-              <span
-                key={skill.id}
-                className="flex items-baseline gap-2 rounded-xl bg-r-brand-soft px-3 py-2"
-              >
-                <span className="text-xs font-medium text-r-brand">{skill.name}</span>
-                <span className="mark text-[11px] text-r-brand/70">{money(got)}</span>
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-r-warn/30 bg-r-warn/5 px-4 py-2.5">
+          <span className="text-[11px] font-semibold text-r-warn">يحتاج التفاتًا</span>
+          {todo.slice(0, 4).map((n) => (
+            <button
+              key={`${n.kind}:${n.source.id}`}
+              onClick={() => onOpenSource(n.source)}
+              className="text-[11px] text-r-dim transition-colors hover:text-r-brand"
+            >
+              {n.source.name}
+              <span className="text-r-faint">
+                {" — "}
+                {n.kind === "overdue" && `تأخّرت ${num(n.days ?? 0)} يومًا`}
+                {n.kind === "quiet" && `سكت ${num(n.days ?? 0)} يومًا`}
+                {n.kind === "no-step" && "لا خطوة تالية"}
+                {n.kind === "stale" && `لم تُمسّ ${num(n.days ?? 0)} يومًا`}
               </span>
-            ))}
-          </div>
-        </Card>
+            </button>
+          ))}
+        </section>
       )}
+
+      {/* ===== اللوح: كل مورد وخطواته ===== */}
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        {board.map((s) => (
+          <BoardCard
+            key={s.id}
+            source={s}
+            steps={steps}
+            earned={earned.get(s.id) ?? 0}
+            onOpen={() => onOpenSource(s)}
+            onChanged={onChanged}
+          />
+        ))}
       </div>
+
+      {/* ===== التحليل — لا يظهر إلّا حين يكون تحته رقم ===== */}
+      {ranked.length > 0 && (
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <Card className="flex flex-col gap-3">
+            <h3 className="text-xs font-semibold text-r-dim">من أين يأتي</h3>
+            <div className="flex flex-col gap-2.5">
+              {ranked.map(({ source: s, got }) => (
+                <button
+                  key={s.id}
+                  onClick={() => onOpenSource(s)}
+                  className="flex items-center gap-3 text-start"
+                >
+                  <span className="w-28 shrink-0 truncate text-xs">{s.name}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-r-raised">
+                    <span
+                      className="block h-full rounded-full"
+                      style={{
+                        width: `${(got / ranked[0].got) * 100}%`,
+                        backgroundColor: STATUS_TONE[s.status],
+                      }}
+                    />
+                  </span>
+                  <span className="mark w-24 shrink-0 text-end text-[11px] text-r-dim">
+                    {money(got)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {topSkills.length > 0 && (
+            <Card className="flex flex-col gap-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-xs font-semibold text-r-dim">أثمرُ مهاراتك</h3>
+                <button onClick={() => go("skills")} className="text-[11px] text-r-brand">
+                  الكل ←
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {topSkills.map(({ skill, got }) => (
+                  <span
+                    key={skill.id}
+                    className="flex items-baseline gap-2 rounded-xl bg-r-brand-soft px-3 py-2"
+                  >
+                    <span className="text-xs font-medium text-r-brand">{skill.name}</span>
+                    <span className="mark text-[11px] text-r-brand/70">{money(got)}</span>
+                  </span>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-function Figure({
-  label,
-  value,
-  divider,
-  faint,
+/**
+ * بطاقة مورد على اللوح: حالُه، وما أدخله، وخطواته مفتوحةً
+ * تُعلَّم في مكانها، وسطرٌ يُكتب فيه ما بعدها.
+ *
+ * والإضافة والتعليم هنا لا في نافذةٍ تُفتح: من يفتح هذه الشاشة
+ * ليعمل، لا ليقرأ ثمّ ينقر نقرتين ليعمل.
+ */
+function BoardCard({
+  source,
+  steps,
+  earned,
+  onOpen,
+  onChanged,
 }: {
-  label: string;
-  value: string;
-  divider?: boolean;
-  faint?: boolean;
+  source: Source;
+  steps: Step[];
+  earned: number;
+  onOpen: () => void;
+  onChanged: () => void;
 }) {
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const mine = useMemo(() => stepsOf(source.id, steps), [source.id, steps]);
+  const open = mine.filter((s) => !s.done);
+  const done = mine.length - open.length;
+  const pct = mine.length ? (done / mine.length) * 100 : 0;
+
+  const add = async () => {
+    const t = title.trim();
+    if (!t) return;
+    setBusy(true);
+    try {
+      await save("mor_steps", {
+        source_id: source.id,
+        title: t,
+        sort_order: mine.length,
+      });
+      setTitle("");
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tick = async (s: Step) => {
+    await patch("mor_steps", s.id, { done: true, done_on: today() });
+    onChanged();
+  };
+
   return (
-    <div
-      className={
-        "flex min-w-0 flex-col gap-0.5 px-4 first:ps-0 " + (divider ? "border-s border-r-line" : "")
-      }
-    >
-      <span
-        className="mark truncate text-sm font-bold tabular-nums"
-        style={{ color: faint ? "var(--r-faint)" : "var(--r-text)" }}
-      >
-        {value}
-      </span>
-      <span className="truncate text-[11px] text-r-dim">{label}</span>
-    </div>
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-2">
+        <button onClick={onOpen} className="flex min-w-0 flex-col gap-0.5 text-start">
+          <span className="truncate text-sm font-bold transition-colors hover:text-r-brand">
+            {source.name}
+          </span>
+          <span className="flex items-center gap-1.5 text-[11px] text-r-faint">
+            <span
+              className="inline-block size-1.5 rounded-full"
+              style={{ backgroundColor: STATUS_TONE[source.status] }}
+            />
+            {STATUS[source.status]}
+          </span>
+        </button>
+        <span className="mark shrink-0 text-sm font-bold text-r-brand">{money(earned)}</span>
+      </div>
+
+      {mine.length > 0 && (
+        <div className="flex items-center gap-2">
+          <span className="h-1 flex-1 overflow-hidden rounded-full bg-r-raised">
+            <span
+              className="block h-full rounded-full bg-r-brand/70 transition-[width] duration-500"
+              style={{ width: `${pct}%` }}
+            />
+          </span>
+          <span className="mark shrink-0 text-[10px] text-r-faint">
+            {num(done)}/{num(mine.length)}
+          </span>
+        </div>
+      )}
+
+      {open.length > 0 ? (
+        <div className="flex flex-col divide-y divide-r-line">
+          {open.slice(0, 5).map((s) => (
+            <div key={s.id} className="flex items-start gap-2.5 py-2">
+              <button
+                onClick={() => void tick(s)}
+                aria-label="أنجزتها"
+                title="أنجزتها"
+                className="mt-0.5 size-4 shrink-0 rounded-full border-2 transition-colors hover:bg-r-ok/20"
+                style={{ borderColor: isOverdue(s) ? "var(--r-danger)" : "var(--r-line)" }}
+              />
+              <span className="min-w-0 flex-1 text-xs">{s.title}</span>
+              {s.due_date && (
+                <span
+                  className="mark shrink-0 text-[10px]"
+                  style={{ color: isOverdue(s) ? "var(--r-danger)" : "var(--r-faint)" }}
+                >
+                  {fmtDate(s.due_date)}
+                </span>
+              )}
+            </div>
+          ))}
+
+          {open.length > 5 && (
+            <button
+              onClick={onOpen}
+              className="py-2 text-start text-[11px] text-r-faint transition-colors hover:text-r-brand"
+            >
+              وغيرها {num(open.length - 5)} ←
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-[11px] text-r-faint">
+          {mine.length > 0 ? "أُنجزت خطواته كلّها — ما الذي بعده؟" : "لا خطوات بعد"}
+        </p>
+      )}
+
+      <div className="flex gap-2">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void add()}
+          placeholder="الخطوة التالية…"
+          className={`${rField} py-2 text-xs`}
+        />
+        {title.trim() && (
+          <button onClick={() => void add()} disabled={busy} className={`${rPrimary} shrink-0 py-2`}>
+            أضف
+          </button>
+        )}
+      </div>
+    </Card>
   );
 }
