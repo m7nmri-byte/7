@@ -13,15 +13,19 @@ import { SECTIONS } from "./nav";
  */
 export function Shell({
   readFont,
+  readSize,
   children,
 }: {
   readFont: string;
+  readSize: number;
   children: React.ReactNode;
 }) {
   return (
+    /** الحجم متغيّرٌ على الغلاف، يُقرأ في النمط المباشر فيغلب أصناف تيلويند */
     <div
       data-msr
       data-read={readFont}
+      style={{ "--s-size": `${readSize}px` } as React.CSSProperties}
       className="flex min-h-dvh flex-col bg-s-bg text-s-text"
     >
       {children}

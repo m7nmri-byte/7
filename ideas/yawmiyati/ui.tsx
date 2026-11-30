@@ -14,15 +14,26 @@ import { SECTIONS } from "./nav";
  */
 export function Shell({
   readFont,
+  readSize,
   children,
 }: {
   readFont: string;
+  readSize: number;
   children: React.ReactNode;
 }) {
   return (
+    /**
+     * الحجم متغيّرٌ على الغلاف لا صنفٌ على كل عنصر.
+     *
+     * أصنافُ تيلويند وصنفُ سطح الكتابة متساويان في الأولويّة، فلو
+     * وُضع الحجم في ملف الأنماط لحسمه ترتيبُ القواعد لا ترتيبُ
+     * الكلمات — وهو عطبٌ وقع في هذا الموقع من قبل. والمتغيّر
+     * يُقرأ في النمط المباشر فيغلب دائمًا.
+     */
     <div
       data-yom
       data-read={readFont}
+      style={{ "--y-size": `${readSize}px` } as React.CSSProperties}
       className="flex min-h-dvh flex-col bg-y-bg text-y-text"
     >
       {children}

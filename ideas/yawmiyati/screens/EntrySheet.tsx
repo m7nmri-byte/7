@@ -163,7 +163,8 @@ export function EntrySheet({
             onChange={(e) => setBody(e.target.value)}
             rows={14}
             spellCheck={false}
-            className={`${yField} y-write resize-y text-[15px]`}
+            style={{ fontSize: "var(--y-size)" }}
+            className={`${yField} y-write resize-y`}
           />
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -202,7 +203,9 @@ export function EntrySheet({
             </div>
           )}
 
-          <p className="y-write whitespace-pre-wrap text-[15px] text-y-text">{entry.body}</p>
+          <p style={{ fontSize: "var(--y-size)" }} className="y-write whitespace-pre-wrap text-y-text">
+            {entry.body}
+          </p>
 
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 border-t border-y-line pt-4">

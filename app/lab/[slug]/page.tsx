@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ToolGate } from "@/components/ToolGate";
 import { getIdea, ideas, views } from "@/ideas";
 
 /** لا تُقبل إلا الأدوات المعرّفة في السجل — أي مسار آخر 404 */
@@ -44,5 +45,9 @@ export default async function LabPage({ params }: PageProps<"/lab/[slug]">) {
   const View = views[slug];
   if (!getIdea(slug) || !View) notFound();
 
-  return <View />;
+  return (
+    <ToolGate slug={slug}>
+      <View />
+    </ToolGate>
+  );
 }

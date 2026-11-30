@@ -6,7 +6,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/components/SessionProvider";
 import { ServiceLinks } from "@/components/ServiceLinks";
-import { getIdea, groups, soloIdeas } from "@/ideas";
+import { getIdea, groupIdeas, groups, soloIdeas } from "@/ideas";
+import { useVisibility } from "@/lib/visibility";
 import { DEVICES, toggleDevice, useDevices } from "@/ideas/matam-bench/devices";
 
 const rowBase =
@@ -101,6 +102,7 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, checking } = useSession();
+  const { hidden } = useVisibility();
 
   // المجموعة التي تخصّ الصفحة الحالية تُفتح وحدها
   const slug = pathname.startsWith("/lab/") ? pathname.slice(5) : "";
@@ -155,7 +157,9 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
               الرئيسية
             </NavLink>
 
-            {soloIdeas().map((i) => (
+            {soloIdeas()
+              .filter((i) => !hidden.has(i.slug))
+              .map((i) => (
               <NavLink
                 key={i.slug}
                 href={`/lab/${i.slug}`}
@@ -167,7 +171,13 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
               </NavLink>
             ))}
 
-            {groups.map((g) => (
+            {groups
+              .filter(
+                (g) =>
+                  !hidden.has(g.slug) &&
+                  groupIdeas(g.slug).some((i) => !hidden.has(i.slug)),
+              )
+              .map((g) => (
               <button
                 key={g.slug}
                 onClick={() => {

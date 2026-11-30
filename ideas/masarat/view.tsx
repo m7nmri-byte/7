@@ -80,7 +80,10 @@ export default function MasaratView() {
   const openTasks = taskList.filter((t) => !t.done).length;
 
   return (
-    <Shell readFont={settings.data?.read_font ?? "amiri"}>
+    <Shell
+      readFont={settings.data?.read_font ?? "amiri"}
+      readSize={Number(settings.data?.read_size) || 15}
+    >
       {!locked && (
         <TopBar
           section={section}

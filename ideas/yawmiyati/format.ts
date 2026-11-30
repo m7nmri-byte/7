@@ -122,14 +122,6 @@ export function normalize(text: string): string {
     .toLowerCase();
 }
 
-/** عنوانٌ للسطر: ما كتبه صاحبه، وإلّا أوّل سطرٍ من المتن */
-export function headline(e: Entry): string {
-  const t = (e.title ?? "").trim();
-  if (t) return t;
-  const first = (e.body ?? "").split(/\r?\n/).find((l) => l.trim());
-  return first ? excerpt(first, 60) : "بلا عنوان";
-}
-
 /* ===================== المزاج ===================== */
 
 export const MOODS: { v: number; label: string; face: string; tone: string }[] = [

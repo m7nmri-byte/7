@@ -10,6 +10,15 @@ import { LockCard } from "./LockCard";
 /**
  * خطوط القراءة — كلٌّ يُعرض بخطّه نفسه، إذ لا يُعرف الخطّ من اسمه.
  */
+/** أحجام خطّ الكتابة بالبكسل */
+const SIZES = [
+  { v: 14, label: "صغير" },
+  { v: 15, label: "عاديّ" },
+  { v: 17, label: "مريح" },
+  { v: 19, label: "كبير" },
+  { v: 22, label: "أكبر" },
+];
+
 const FONTS = [
   { v: "amiri", label: "أميري", hint: "نسخٌ كتابيّ — كصفحةٍ من كتاب", css: "var(--font-amiri), serif" },
   {
@@ -39,6 +48,7 @@ export function SettingsScreen({
 }) {
   const [name, setName] = useState(settings?.owner_name ?? "");
   const [font, setFont] = useState(settings?.read_font ?? "amiri");
+  const [size, setSize] = useState(Number(settings?.read_size) || 15);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -136,6 +146,30 @@ export function SettingsScreen({
         <p className="text-center text-[11px] text-s-faint">
           {FONTS.find((f) => f.v === font)?.hint}
         </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-s-line pt-3">
+          <span className="me-1 text-[11px] text-s-faint">الحجم</span>
+          {SIZES.map((z) => (
+            <button
+              key={z.v}
+              onClick={() => {
+                setSize(z.v);
+                void commit({ read_size: z.v });
+              }}
+              className={sOption(size === z.v)}
+              style={{ fontSize: `${Math.min(z.v, 17)}px` }}
+            >
+              {z.label}
+            </button>
+          ))}
+        </div>
+
+        <p
+          className="s-write rounded-xl bg-s-raised p-5 leading-loose text-s-dim"
+          style={{ fontFamily: FONTS.find((f) => f.v === font)?.css, fontSize: `${size}px` }}
+        >
+          وكان في الليل متّسعٌ لما لم يتّسع له النهار، فكتبتُ ما لم أقله لأحد.
+        </p>
       </Card>
 
       <LockCard settings={settings} onChanged={onChanged} />
@@ -161,7 +195,7 @@ export function SettingsScreen({
       )}
 
       <button
-        onClick={() => void commit({ owner_name: name, read_font: font })}
+        onClick={() => void commit({ owner_name: name, read_font: font, read_size: size })}
         disabled={busy}
         className={`${sPrimary} self-center`}
       >

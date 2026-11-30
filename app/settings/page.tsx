@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { PasswordCard } from "@/components/PasswordCard";
+import { ToolVisibility } from "@/components/ToolVisibility";
 import { useSession } from "@/components/SessionProvider";
 import { btnGhost } from "@/components/styles";
 
@@ -48,6 +49,8 @@ export default function SettingsPage() {
           </section>
 
           <PasswordCard email={session.user.email ?? ""} />
+
+          <ToolVisibility />
 
           <section className="flex flex-col gap-3 rounded-2xl border border-edge bg-card p-6">
             <h2 className="text-sm font-semibold text-ink">الجلسة</h2>

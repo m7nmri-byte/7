@@ -94,7 +94,10 @@ export default function YawmiyatiView() {
   const coreError = settings.error ?? entries.error;
 
   return (
-    <Shell readFont={settings.data?.read_font ?? "amiri"}>
+    <Shell
+      readFont={settings.data?.read_font ?? "amiri"}
+      readSize={Number(settings.data?.read_size) || 15}
+    >
       {!locked && (
         <TopBar section={section} onGo={setSection} writerName={settings.data?.writer_name ?? ""} />
       )}

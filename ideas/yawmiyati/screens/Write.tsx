@@ -204,7 +204,8 @@ export function Write({
             onKeyDown={onKey}
             placeholder={opener}
             spellCheck={false}
-            className="y-write min-h-80 w-full resize-none border-0 bg-transparent px-0 text-[15px] text-y-text outline-none placeholder:text-y-faint/50"
+            style={{ fontSize: "var(--y-size)" }}
+          className="y-write min-h-80 w-full resize-none border-0 bg-transparent px-0 text-y-text outline-none placeholder:text-y-faint/50"
           />
 
           {tags.length > 0 && (

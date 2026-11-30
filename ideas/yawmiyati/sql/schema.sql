@@ -13,6 +13,8 @@ create table if not exists public.yom_settings (
   daily_goal  int not null default 0,
   -- خطّ القراءة: amiri أو naskh أو plex أو tajawal أو readex أو sans
   read_font   text not null default 'amiri',
+  -- حجم خطّ الكتابة بالبكسل
+  read_size   int not null default 15,
   -- قفل الدفتر: اشتقاقٌ من الكلمة وملحُه، لا الكلمة نفسها
   lock_hash   text,
   lock_salt   text,

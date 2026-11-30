@@ -126,7 +126,8 @@ function Stream({
           }}
           placeholder="اكتب في هذا المسار…"
           spellCheck={false}
-          className="s-write min-h-44 w-full resize-none border-0 bg-transparent px-0 text-[15px] text-s-text outline-none placeholder:text-s-faint/60"
+          style={{ fontSize: "var(--s-size)" }}
+          className="s-write min-h-44 w-full resize-none border-0 bg-transparent px-0 text-s-text outline-none placeholder:text-s-faint/60"
         />
 
         <div className="flex items-center justify-between gap-3 border-t border-s-line pt-3">
@@ -198,10 +199,13 @@ function Stream({
                   onChange={(e) => setDraft(e.target.value)}
                   rows={8}
                   spellCheck={false}
-                  className={`${sField} s-write resize-y text-[15px]`}
+                  style={{ fontSize: "var(--s-size)" }}
+                  className={`${sField} s-write resize-y`}
                 />
               ) : (
-                <p className="s-write whitespace-pre-wrap text-[15px] text-s-text">{n.body}</p>
+                <p style={{ fontSize: "var(--s-size)" }} className="s-write whitespace-pre-wrap text-s-text">
+                  {n.body}
+                </p>
               )}
             </article>
           ))}
@@ -383,9 +387,9 @@ function Tasks({
                           setSubFor(subFor === t.id ? null : t.id);
                           setSubTitle("");
                         }}
-                        className="transition-colors hover:text-s-brand"
+                        className="rounded-md bg-s-raised px-1.5 py-0.5 font-medium text-s-dim transition-colors hover:bg-s-brand-soft hover:text-s-brand"
                       >
-                        + فرعيّة
+                        + مهمّة فرعيّة
                       </button>
                       <button
                         onClick={() => void drop(t.id)}
@@ -402,12 +406,19 @@ function Tasks({
                     <button
                       onClick={() => void tick(s, !s.done)}
                       aria-label={s.done ? "أرجعها" : "أنجزتها"}
-                      className="mt-0.5 size-3 shrink-0 rounded-full border-2 transition-colors"
+                      title={s.done ? "أرجعها" : "أنجزتها"}
+                      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border-2 transition-colors hover:bg-s-ok/20"
                       style={{
                         borderColor: s.done ? "var(--s-ok)" : "var(--s-line)",
                         backgroundColor: s.done ? "var(--s-ok)" : "transparent",
                       }}
-                    />
+                    >
+                      {s.done && (
+                        <svg viewBox="0 0 16 16" className="size-2.5" fill="none" stroke="#fff" strokeWidth="2.8">
+                          <path d="m4 8.4 2.6 2.6L12 5.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </button>
                     <span
                       className={`min-w-0 flex-1 text-[11px] ${s.done ? "text-s-faint line-through" : "text-s-dim"}`}
                     >
@@ -437,6 +448,14 @@ function Tasks({
                       spellCheck={false}
                       className={`${sField} py-1.5 text-[11px]`}
                     />
+                    {/* زرٌّ ظاهر: لا يُترك الحفظ لمفتاح الإدخال وحده */}
+                    <button
+                      onClick={() => void addSub(t.id)}
+                      disabled={busy || !subTitle.trim()}
+                      className={`${sPrimary} shrink-0 px-3 py-1.5 text-[11px]`}
+                    >
+                      أضف
+                    </button>
                   </div>
                 )}
               </div>

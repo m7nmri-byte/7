@@ -11,6 +11,15 @@ import { LockCard } from "./LockCard";
  * خطوط القراءة. الذوق لا يُحزَر، فالاختيار لصاحب الدفتر —
  * وكلٌّ يُعرض بخطّه نفسه، إذ لا يُعرف الخطّ من اسمه.
  */
+/** أحجام خطّ الكتابة بالبكسل */
+const SIZES = [
+  { v: 14, label: "صغير" },
+  { v: 15, label: "عاديّ" },
+  { v: 17, label: "مريح" },
+  { v: 19, label: "كبير" },
+  { v: 22, label: "أكبر" },
+];
+
 const FONTS = [
   {
     v: "amiri",
@@ -62,6 +71,7 @@ export function SettingsScreen({
   const [name, setName] = useState(settings?.writer_name ?? "");
   const [goal, setGoal] = useState(String(settings?.daily_goal ?? 0));
   const [font, setFont] = useState(settings?.read_font ?? "sans");
+  const [size, setSize] = useState(Number(settings?.read_size) || 15);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -166,9 +176,26 @@ export function SettingsScreen({
         <p className="text-center text-[11px] text-y-faint">
           {FONTS.find((f) => f.v === font)?.hint}
         </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-1.5 border-t border-y-line pt-3">
+          <span className="me-1 text-[11px] text-y-faint">الحجم</span>
+          {SIZES.map((s) => (
+            <button
+              key={s.v}
+              onClick={() => {
+                setSize(s.v);
+                void commit({ read_size: s.v });
+              }}
+              className={yOption(size === s.v)}
+              style={{ fontSize: `${Math.min(s.v, 17)}px` }}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
         <p
-          className="y-write rounded-xl bg-y-raised p-5 text-[15px] leading-loose text-y-dim"
-          style={{ fontFamily: FONTS.find((f) => f.v === font)?.css }}
+          className="y-write rounded-xl bg-y-raised p-5 leading-loose text-y-dim"
+          style={{ fontFamily: FONTS.find((f) => f.v === font)?.css, fontSize: `${size}px` }}
         >
           وكان في الليل متّسعٌ لما لم يتّسع له النهار، فكتبتُ ما لم أقله لأحد.
         </p>
@@ -195,7 +222,14 @@ export function SettingsScreen({
       )}
 
       <button
-        onClick={() => void commit({ writer_name: name, daily_goal: Number(goal) || 0, read_font: font })}
+        onClick={() =>
+          void commit({
+            writer_name: name,
+            daily_goal: Number(goal) || 0,
+            read_font: font,
+            read_size: size,
+          })
+        }
         disabled={busy}
         className={`${yPrimary} self-center`}
       >

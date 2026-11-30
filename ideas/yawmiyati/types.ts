@@ -3,6 +3,8 @@ export type Settings = {
   /** هدف الكلمات في اليوم؛ صفرٌ يعني لا هدف */
   daily_goal: number;
   read_font: string;
+  /** حجم خطّ الكتابة بالبكسل */
+  read_size: number;
   /** اشتقاق كلمة القفل وملحها؛ فارغان يعني لا قفل */
   lock_hash: string | null;
   lock_salt: string | null;

@@ -208,27 +208,43 @@ function TopicCard({
           {open.slice(0, 4).map((t) => {
             const subs = subOf(t.id);
             const subsDone = subs.filter((x) => x.done).length;
+            const openSubs = subs.filter((x) => !x.done);
             return (
-              <div key={t.id} className="flex items-start gap-2.5 py-2">
-                <button
-                  onClick={() => void tick(t.id, true)}
-                  aria-label="أنجزتها"
-                  title="أنجزتها"
-                  className="mt-0.5 size-4 shrink-0 rounded-full border-2 transition-colors hover:bg-s-ok/20"
-                  style={{
-                    borderColor: isOverdue(t.due_date, t.done)
-                      ? "var(--s-danger)"
-                      : "var(--s-line)",
-                  }}
-                />
-                <span className="min-w-0 flex-1 text-xs">
-                  {t.title}
-                  {subs.length > 0 && (
-                    <span className="mark ms-1.5 text-[10px] text-s-faint">
-                      {num(subsDone)}/{num(subs.length)}
-                    </span>
-                  )}
-                </span>
+              <div key={t.id} className="flex flex-col gap-1.5 py-2">
+                <div className="flex items-start gap-2.5">
+                  <button
+                    onClick={() => void tick(t.id, true)}
+                    aria-label="أنجزتها"
+                    title="أنجزتها"
+                    className="mt-0.5 size-4 shrink-0 rounded-full border-2 transition-colors hover:bg-s-ok/20"
+                    style={{
+                      borderColor: isOverdue(t.due_date, t.done)
+                        ? "var(--s-danger)"
+                        : "var(--s-line)",
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 text-xs">
+                    {t.title}
+                    {subs.length > 0 && (
+                      <span className="mark ms-1.5 text-[10px] text-s-faint">
+                        {num(subsDone)}/{num(subs.length)}
+                      </span>
+                    )}
+                  </span>
+                </div>
+
+                {/* الفروع تُنجَز من اللوح كأمّهاتها — ولا يُشترط فتح المسار */}
+                {openSubs.map((x) => (
+                  <div key={x.id} className="flex items-start gap-2.5 ps-6">
+                    <button
+                      onClick={() => void tick(x.id, true)}
+                      aria-label="أنجزتها"
+                      title="أنجزتها"
+                      className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 border-s-line transition-colors hover:bg-s-ok/20"
+                    />
+                    <span className="min-w-0 flex-1 text-[11px] text-s-dim">{x.title}</span>
+                  </div>
+                ))}
               </div>
             );
           })}
