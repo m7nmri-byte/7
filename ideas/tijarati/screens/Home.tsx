@@ -196,93 +196,106 @@ export function Home({
         </button>
       </section>
 
-      {/* ما يحتاج تصرّفًا: عمودان، وعنوانُ كلٍّ يحمل رقمه ورابطه */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-t-line bg-t-surface shadow-t-sm">
-          <header className="flex items-center gap-3 border-b border-t-line px-4 py-3">
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-xs font-semibold">يحتاج تعبئة</span>
-              <span className="mark text-[10px] text-t-faint">
-                المخزون بالتكلفة {money(stockValue(stock))}
-              </span>
-            </span>
-            {lowItems.length > 0 && (
-              <span className="mark shrink-0 rounded-full bg-t-warn/15 px-2 py-0.5 text-[11px] font-bold text-t-warn">
-                {lowItems.length}
-              </span>
-            )}
-            <button
-              onClick={() => go("inventory")}
-              className="shrink-0 text-[11px] font-semibold text-t-brand"
-            >
-              المخزون
-            </button>
-          </header>
-
-          {lowItems.length === 0 ? (
-            <p className="px-4 py-4 text-center text-[11px] text-t-faint">
-              لا شيء تحت الحدّ
-            </p>
-          ) : (
-            lowItems.slice(0, 6).map((x, i) => (
-              <div
-                key={x.item.id}
-                className={
-                  "flex items-center gap-3 px-4 py-2.5 text-xs " +
-                  (i > 0 ? "border-t border-t-line/60" : "")
-                }
-              >
-                <span className="min-w-0 flex-1 truncate">{x.item.name}</span>
-                <span
-                  className="mark shrink-0 font-semibold"
-                  style={{ color: x.qty <= 0 ? "var(--t-danger)" : "var(--t-warn)" }}
-                >
-                  {qtyText(x.qty)} {x.item.unit}
+      {/**
+       * ما يحتاج تصرّفًا — ولا يظهر إلّا حين يوجد.
+       *
+       * كانت لوحتا إنذارٍ ثابتتين: تبقيان بحدودهما وترويستهما
+       * وفواصلهما ولو لم يكن ثَمّ ما يُنذَر منه، فتقولان «لا شيء»
+       * في مساحةٍ تكفي لعشرة أسطر. والإنذار الذي لا ينطفئ لا
+       * يُلتفت إليه حين ينطق. فإذا سكن الحال فسطرٌ واحد هادئ،
+       * وإذا نطق فلوحةٌ لمن نطق وحده.
+       */}
+      {lowItems.length === 0 && debts.length === 0 ? (
+        <section className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-2xl border border-t-line bg-t-surface px-4 py-3 text-xs shadow-t-sm">
+          <span className="font-semibold text-t-ok">لا شيء يحتاج تصرّفًا</span>
+          <span className="text-t-faint">لا صنف تحت الحدّ، ولا دَين على عميل</span>
+          <span className="flex-1" />
+          <span className="flex items-baseline gap-1.5">
+            <span className="text-t-faint">المخزون بالتكلفة</span>
+            <span className="mark font-semibold">{money(stockValue(stock))}</span>
+          </span>
+        </section>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {lowItems.length > 0 && (
+            <section className="flex flex-col overflow-hidden rounded-2xl border border-t-line bg-t-surface shadow-t-sm">
+              <header className="flex items-center gap-2.5 border-b border-t-line px-4 py-3">
+                <span className="mark shrink-0 rounded-full bg-t-warn/15 px-2 py-0.5 text-[11px] font-bold text-t-warn">
+                  {lowItems.length}
                 </span>
-              </div>
-            ))
-          )}
-        </section>
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold">يحتاج تعبئة</span>
+                <button
+                  onClick={() => go("inventory")}
+                  className="shrink-0 text-[11px] font-semibold text-t-brand"
+                >
+                  المخزون ←
+                </button>
+              </header>
 
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-t-line bg-t-surface shadow-t-sm">
-          <header className="flex items-center gap-3 border-b border-t-line px-4 py-3">
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-xs font-semibold">ديون على العملاء</span>
-              <span className="mark text-[10px] text-t-faint">
-                {debts.length > 0 ? money(owed) : "لا شيء مستحقّ"}
-              </span>
-            </span>
-            {debts.length > 0 && (
-              <span className="mark shrink-0 rounded-full bg-t-warn/15 px-2 py-0.5 text-[11px] font-bold text-t-warn">
-                {debts.length}
-              </span>
-            )}
-            <button
-              onClick={() => go("customers")}
-              className="shrink-0 text-[11px] font-semibold text-t-brand"
-            >
-              العملاء
-            </button>
-          </header>
+              {lowItems.slice(0, 6).map((x, i) => (
+                <div
+                  key={x.item.id}
+                  className={
+                    "flex items-center gap-3 px-4 py-2.5 text-xs " +
+                    (i > 0 ? "border-t border-t-line/60" : "")
+                  }
+                >
+                  <span className="min-w-0 flex-1 truncate">{x.item.name}</span>
+                  <span
+                    className="mark shrink-0 font-semibold"
+                    style={{ color: x.qty <= 0 ? "var(--t-danger)" : "var(--t-warn)" }}
+                  >
+                    {qtyText(x.qty)} {x.item.unit}
+                  </span>
+                </div>
+              ))}
 
-          {debts.length === 0 ? (
-            <p className="px-4 py-4 text-center text-[11px] text-t-faint">لا ديون</p>
-          ) : (
-            debts.slice(0, 6).map((x, i) => (
-              <div
-                key={x.c.id}
-                className={
-                  "flex items-center gap-3 px-4 py-2.5 text-xs " +
-                  (i > 0 ? "border-t border-t-line/60" : "")
-                }
-              >
-                <span className="min-w-0 flex-1 truncate">{x.c.name}</span>
-                <span className="mark shrink-0 font-semibold text-t-warn">{money(x.bal)}</span>
-              </div>
-            ))
+              {lowItems.length > 6 && (
+                <p className="border-t border-t-line/60 px-4 py-2 text-[11px] text-t-faint">
+                  وغيرها {qtyText(lowItems.length - 6)}
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      </div>
+
+          {debts.length > 0 && (
+            <section className="flex flex-col overflow-hidden rounded-2xl border border-t-line bg-t-surface shadow-t-sm">
+              <header className="flex items-center gap-2.5 border-b border-t-line px-4 py-3">
+                <span className="mark shrink-0 rounded-full bg-t-warn/15 px-2 py-0.5 text-[11px] font-bold text-t-warn">
+                  {debts.length}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold">ديون على العملاء</span>
+                <span className="mark shrink-0 text-[11px] font-semibold text-t-warn">{money(owed)}</span>
+                <button
+                  onClick={() => go("customers")}
+                  className="shrink-0 text-[11px] font-semibold text-t-brand"
+                >
+                  العملاء ←
+                </button>
+              </header>
+
+              {debts.slice(0, 6).map((x, i) => (
+                <div
+                  key={x.c.id}
+                  className={
+                    "flex items-center gap-3 px-4 py-2.5 text-xs " +
+                    (i > 0 ? "border-t border-t-line/60" : "")
+                  }
+                >
+                  <span className="min-w-0 flex-1 truncate">{x.c.name}</span>
+                  <span className="mark shrink-0 font-semibold text-t-warn">{money(x.bal)}</span>
+                </div>
+              ))}
+
+              {debts.length > 6 && (
+                <p className="border-t border-t-line/60 px-4 py-2 text-[11px] text-t-faint">
+                  وغيرهم {qtyText(debts.length - 6)}
+                </p>
+              )}
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 }
