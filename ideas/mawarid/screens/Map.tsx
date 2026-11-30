@@ -113,7 +113,7 @@ export function Map({
           )}
         </div>
 
-        <div className="mt-4 grid max-w-2xl grid-cols-2 border-t border-r-line pt-4 sm:grid-cols-4">
+        <div className="mt-4 grid max-w-3xl grid-cols-2 border-t border-r-line pt-4 sm:grid-cols-4">
           <Figure label="الشهر الماضي" value={money(lastMonth)} />
           <Figure label={`سنة ${year}`} value={money(thisYear)} divider />
           <Figure label="منذ البداية" value={money(allTime)} divider />
@@ -121,6 +121,12 @@ export function Map({
         </div>
       </Card>
 
+      {/**
+       * اللوحات الأربع في شبكةٍ لا في أشرطةٍ متتابعة.
+       * الشريط الممتدّ عبر شاشةٍ عريضة يضع طرفيه بعيدين وبينهما
+       * فراغ، فيُقرأ مفكّكًا. والشبكة تملأ العرض بما يفيد.
+       */}
+      <div className="grid items-start gap-5 xl:grid-cols-2">
       {/* ===== ما يحتاج التفاتًا ===== */}
       {todo.length > 0 && (
         <Card className="flex flex-col gap-3">
@@ -256,6 +262,7 @@ export function Map({
           </div>
         </Card>
       )}
+      </div>
     </div>
   );
 }

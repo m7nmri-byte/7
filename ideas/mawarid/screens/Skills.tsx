@@ -62,7 +62,7 @@ export function Skills({
       {rows.length === 0 ? (
         <Empty title="لا مهارات بعد" hint="اكتب ما تُحسنه، ثم اربطه بالموارد التي يخدمها" />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="grid gap-3 xl:grid-cols-2">
           {rows.map(({ skill: k, sources: used, earned: got }) => (
             <Card key={k.id} className="flex flex-col gap-3">
               <div className="flex flex-wrap items-start justify-between gap-3">

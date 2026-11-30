@@ -42,7 +42,7 @@ export function TopBar({
   const iso = today();
   return (
     <header className="sticky top-0 z-30 border-b border-y-line bg-y-bg/85 backdrop-blur-md">
-      <div className="flex w-full flex-col gap-2 px-6 pb-2 pt-3">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-2 px-6 pb-2 pt-3">
         <div className="flex items-baseline justify-between gap-3">
           <button
             onClick={() => onGo("write")}
@@ -83,7 +83,7 @@ export function TopBar({
 /** العمود الذي يُقرأ فيه كل شيء — عرضٌ واحد في كل الشاشات */
 export function Column({ children }: { children: React.ReactNode }) {
   return (
-    <main className="w-full flex-1 px-6 py-6">{children}</main>
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">{children}</main>
   );
 }
 
@@ -93,7 +93,7 @@ export function FailureBar() {
   if (reads.length === 0 && !write) return null;
   return (
     <div className="border-b border-y-danger/30 bg-y-danger/10">
-      <div className="w-full px-6 py-2">
+      <div className="mx-auto w-full max-w-[1600px] px-6 py-2">
         {write && (
           <button
             onClick={() => clearWrite("yawmiyati")}

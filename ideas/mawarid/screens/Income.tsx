@@ -66,34 +66,36 @@ export function Income({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="هذا الشهر" value={money(months.get(now) ?? 0)} tone="var(--r-brand)" />
-        <Stat label="الشهر الماضي" value={money(months.get(prev) ?? 0)} />
-        <Stat label={`سنة ${year}`} value={money(thisYear)} />
-        <Stat label="منذ البداية" value={money(total)} />
-      </div>
-
-      <Card>
-        <h3 className="mb-3 text-xs font-semibold text-r-dim">آخر اثني عشر شهرًا</h3>
-        <div className="flex h-32 items-end gap-1.5">
-          {span.map((k) => {
-            const v = months.get(k) ?? 0;
-            return (
-              <div key={k} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <div
-                  title={`${fmtMonthKey(k)} · ${money(v)}`}
-                  className={
-                    "w-full rounded-t-sm transition-[height] duration-500 " +
-                    (k === now ? "bg-r-brand" : "bg-r-brand/45")
-                  }
-                  style={{ height: `${Math.max(2, (v / max) * 100)}%` }}
-                />
-                <span className="mark truncate text-[9px] text-r-faint">{k.slice(5)}</span>
-              </div>
-            );
-          })}
+      <div className="grid gap-3 xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="هذا الشهر" value={money(months.get(now) ?? 0)} tone="var(--r-brand)" />
+          <Stat label="الشهر الماضي" value={money(months.get(prev) ?? 0)} />
+          <Stat label={`سنة ${year}`} value={money(thisYear)} />
+          <Stat label="منذ البداية" value={money(total)} />
         </div>
-      </Card>
+
+        <Card>
+          <h3 className="mb-3 text-xs font-semibold text-r-dim">آخر اثني عشر شهرًا</h3>
+          <div className="flex h-32 items-end gap-1.5">
+            {span.map((k) => {
+              const v = months.get(k) ?? 0;
+              return (
+                <div key={k} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                  <div
+                    title={`${fmtMonthKey(k)} · ${money(v)}`}
+                    className={
+                      "w-full rounded-t-sm transition-[height] duration-500 " +
+                      (k === now ? "bg-r-brand" : "bg-r-brand/45")
+                    }
+                    style={{ height: `${Math.max(2, (v / max) * 100)}%` }}
+                  />
+                  <span className="mark truncate text-[9px] text-r-faint">{k.slice(5)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <input

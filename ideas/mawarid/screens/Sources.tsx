@@ -75,7 +75,7 @@ export function Sources({
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {list.map((s) => {
             const got = earned.get(s.id) ?? 0;
             const next = nextStep(s.id, steps);

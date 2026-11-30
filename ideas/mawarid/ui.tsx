@@ -31,7 +31,7 @@ export function TopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-r-line bg-r-surface/95 backdrop-blur-md">
-      <div className="w-full px-6 pt-4">
+      <div className="mx-auto w-full max-w-[1600px] px-6 pt-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <span className="text-[11px] font-semibold tracking-widest text-r-brand">موارد</span>
@@ -62,7 +62,7 @@ export function TopBar({
 }
 
 export function Body({ children }: { children: React.ReactNode }) {
-  return <main className="w-full flex-1 px-6 py-6">{children}</main>;
+  return <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">{children}</main>;
 }
 
 /** شريط يعترف بما تعذّر — فلا تظهر شاشةٌ ممنوعة كشاشةٍ فارغة */
@@ -71,7 +71,7 @@ export function FailureBar() {
   if (reads.length === 0 && !write) return null;
   return (
     <div className="border-b border-r-danger/30 bg-r-danger/10">
-      <div className="w-full px-6 py-2">
+      <div className="mx-auto w-full max-w-[1600px] px-6 py-2">
         {write && (
           <button
             onClick={() => clearWrite("mawarid")}
