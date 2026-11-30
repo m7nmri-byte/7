@@ -74,6 +74,22 @@ export const groups: Group[] = [
 
 export const ideas: Idea[] = [
   {
+    slug: "mawarid",
+    appBg: "#f8f6f1",
+    orientation: "any",
+    title: "موارد",
+    summary: "كل مصدر دخلٍ ممكن، والمهارات تحته، والخطوات إليه.",
+    tags: ["دخل", "تخطيط"],
+    started: "2026-11",
+    icon: {
+      bg: "#0f6b63",
+      fg: "#ffffff",
+      // جذعٌ يتفرّع — موردٌ واحد ينشعب إلى عدّة
+      path: "M12 21v-6.5M12 14.5 6.5 9.6M12 14.5l5.5-4.9M6.5 9.6V6.4M17.5 9.6V6.4M12 14.5V4.2",
+      stroke: 1.8,
+    },
+  },
+  {
     slug: "yawmiyati",
     appBg: "#0e0f13",
     orientation: "any",
@@ -218,6 +234,7 @@ export const ideas: Idea[] = [
 ];
 
 export const views: Record<string, ComponentType> = {
+  mawarid: dynamic(() => import("./mawarid/view")),
   yawmiyati: dynamic(() => import("./yawmiyati/view")),
   tijarati: dynamic(() => import("./tijarati/view")),
   jam: dynamic(() => import("./jam/view")),

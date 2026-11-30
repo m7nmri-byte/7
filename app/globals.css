@@ -88,6 +88,24 @@
   --color-y-info: var(--y-info);
   --color-y-danger: var(--y-danger);
 
+  --color-r-bg: var(--r-bg);
+  --color-r-surface: var(--r-surface);
+  --color-r-raised: var(--r-raised);
+  --color-r-line: var(--r-line);
+  --color-r-text: var(--r-text);
+  --color-r-dim: var(--r-dim);
+  --color-r-faint: var(--r-faint);
+  --color-r-brand: var(--r-brand);
+  --color-r-brand-deep: var(--r-brand-deep);
+  --color-r-brand-soft: var(--r-brand-soft);
+  --color-r-accent: var(--r-accent);
+  --color-r-ok: var(--r-ok);
+  --color-r-warn: var(--r-warn);
+  --color-r-info: var(--r-info);
+  --color-r-danger: var(--r-danger);
+  --shadow-r-sm: var(--r-shadow-sm);
+  --shadow-r: var(--r-shadow);
+
   --font-sans: var(--ui-font);
   --font-mark: var(--font-inter), system-ui, sans-serif;
 }
@@ -415,4 +433,48 @@ body {
   font-family: var(--y-read);
   line-height: 2.1;
   letter-spacing: 0.01em;
+}
+
+
+/* ======================================================================
+   موارد — هوية مستقلة: خريطةُ رزق.
+   ورقٌ كريميّ دافئ ومدادٌ أخضرُ مزرقّ. ليست دفتر حساب يُراجَع
+   كل مساء، بل لوحةٌ يُنظر فيها من بعيد: أين أقف، وأين قد أقف.
+   فالدفء هنا مقصود — المرء يفتحها ليفكّر لا ليُحصي.
+   ====================================================================== */
+[data-mor] {
+  --r-bg: #f8f6f1;
+  --r-surface: #ffffff;
+  --r-raised: #f0ece3;
+  --r-line: #e4ded2;
+  --r-text: #1b211f;
+  --r-dim: #5d6663;
+  --r-faint: #8d9693;
+
+  --r-brand: #0f6b63;
+  --r-brand-deep: #0a4a44;
+  --r-brand-soft: #e2efed;
+  --r-accent: #b5762a;
+  --r-ok: #2f7d52;
+  --r-warn: #a8761a;
+  --r-info: #2d6ea8;
+  --r-danger: #b03a3a;
+
+  --r-shadow-sm: 0 1px 2px rgba(27, 33, 31, 0.05);
+  --r-shadow: 0 6px 20px -8px rgba(27, 33, 31, 0.14);
+
+  background-color: var(--r-bg);
+  color: var(--r-text);
+  font-family: var(--font-sans);
+  color-scheme: light;
+}
+
+[data-mor] ::selection {
+  background-color: color-mix(in oklab, var(--r-brand) 22%, transparent);
+}
+
+[data-mor] input,
+[data-mor] textarea,
+[data-mor] select {
+  color-scheme: light;
 }
