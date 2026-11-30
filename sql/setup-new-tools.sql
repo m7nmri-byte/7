@@ -29,8 +29,13 @@ create table if not exists public.yom_settings (
   writer_name text not null default '',
   -- هدف الكلمات في اليوم؛ صفرٌ يعني: لا هدف ولا محاسبة
   daily_goal  int not null default 0,
-  -- خطّ القراءة: sans أو naskh
+  -- خطّ القراءة: amiri أو naskh أو plex أو tajawal أو readex أو sans
   read_font   text not null default 'amiri',
+  -- قفل الدفتر: اشتقاقٌ من الكلمة وملحُه، لا الكلمة نفسها
+  lock_hash   text,
+  lock_salt   text,
+  -- يُقفل بعد هذه الدقائق من السكون؛ صفرٌ يعني عند إغلاق اللسان
+  lock_minutes int not null default 5,
   updated_at  timestamptz not null default now()
 );
 

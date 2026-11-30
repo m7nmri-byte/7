@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Entry } from "./types";
 import { fetchEntries, fetchSettings } from "./db";
 import { useLive } from "./hooks";
@@ -12,6 +12,8 @@ import { Book } from "./screens/Book";
 import { Trace } from "./screens/Trace";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { EntrySheet } from "./screens/EntrySheet";
+import { LockScreen } from "./LockScreen";
+import { extend, isOpen, openServerSnapshot, openSnapshot, shut, subscribeOpen } from "./lock";
 
 export default function YawmiyatiView() {
   const [section, setSection] = useState<SectionKey>("write");
@@ -43,14 +45,56 @@ export default function YawmiyatiView() {
     }
   }, []);
 
+  /**
+   * القفل.
+   *
+   * حالة الفتح في تخزين الجلسة لا في حالةٍ عابرة: لو كانت في
+   * الذاكرة وحدها لانفتح الدفتر بمجرّد تحديث الصفحة.
+   */
+  const openStamp = useSyncExternalStore(subscribeOpen, openSnapshot, openServerSnapshot);
+  const hasLock = Boolean(settings.data?.lock_hash && settings.data?.lock_salt);
+  const span = Number(settings.data?.lock_minutes) || 0;
+  const locked = hasLock && !isOpen(openStamp);
+
+  /**
+   * السكون يُقفل. والحركة تمدّ المهلة بلا إعادة تصيير، فهي تقع
+   * عشرات المرّات في الدقيقة.
+   */
+  useEffect(() => {
+    if (!hasLock || locked || span <= 0) return;
+
+    let timer = 0;
+    const arm = () => {
+      if (extend(span) === "expired") {
+        shut();
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => shut(), span * 60_000);
+    };
+
+    arm();
+    const events = ["pointerdown", "keydown", "visibilitychange"] as const;
+    for (const e of events) window.addEventListener(e, arm, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, arm);
+    };
+  }, [hasLock, locked, span]);
+
   const booting = settings.loading || entries.loading;
   const coreError = settings.error ?? entries.error;
 
   return (
     <Shell readFont={settings.data?.read_font ?? "amiri"}>
-      <TopBar section={section} onGo={setSection} writerName={settings.data?.writer_name ?? ""} />
+      {!locked && (
+        <TopBar section={section} onGo={setSection} writerName={settings.data?.writer_name ?? ""} />
+      )}
       <FailureBar />
 
+      {locked && settings.data ? (
+        <LockScreen settings={settings.data} />
+      ) : (
       <Column>
         {coreError ? (
           <div className="mx-auto flex max-w-lg flex-col gap-3 rounded-2xl border border-y-danger/30 bg-y-danger/5 p-6">
@@ -106,8 +150,9 @@ export default function YawmiyatiView() {
           </>
         )}
       </Column>
+      )}
 
-      {live && (
+      {!locked && live && (
         <EntrySheet
           key={live.id}
           entry={live}

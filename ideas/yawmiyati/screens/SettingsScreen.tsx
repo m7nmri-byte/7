@@ -5,6 +5,7 @@ import type { Entry, Settings } from "../types";
 import { saveSettings } from "../db";
 import { MOODS, fmtDay, fmtTime, num, today, words } from "../format";
 import { Card, yField, yGhost, yOption, yPrimary } from "../ui";
+import { LockCard } from "./LockCard";
 
 /**
  * خطوط القراءة. الذوق لا يُحزَر، فالاختيار لصاحب الدفتر —
@@ -172,6 +173,8 @@ export function SettingsScreen({
           وكان في الليل متّسعٌ لما لم يتّسع له النهار، فكتبتُ ما لم أقله لأحد.
         </p>
       </Card>
+
+      <LockCard settings={settings} onChanged={onChanged} />
 
       <Card className="flex flex-col gap-3">
         <h3 className="text-xs font-semibold text-y-dim">نسخةٌ بين يديك</h3>

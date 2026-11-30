@@ -3,6 +3,11 @@ export type Settings = {
   /** هدف الكلمات في اليوم؛ صفرٌ يعني لا هدف */
   daily_goal: number;
   read_font: string;
+  /** اشتقاق كلمة القفل وملحها؛ فارغان يعني لا قفل */
+  lock_hash: string | null;
+  lock_salt: string | null;
+  /** يُقفل بعد هذه الدقائق من السكون؛ صفرٌ يعني عند إغلاق اللسان */
+  lock_minutes: number;
 };
 
 export type Entry = {
