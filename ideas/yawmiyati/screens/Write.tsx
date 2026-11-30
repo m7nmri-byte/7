@@ -7,6 +7,7 @@ import { clearDraft, draftSnapshot, serverDraft, subscribeDraft, writeDraft } fr
 import type { Draft } from "../draft";
 import {
   MOODS,
+  moodOf,
   excerpt,
   fmtDay,
   fmtTime,
@@ -304,7 +305,7 @@ export function Write({
                   {e.title && <span className="truncate text-xs font-semibold">{e.title}</span>}
                   {e.mood !== null && (
                     <span className="shrink-0 text-xs">
-                      {MOODS.find((m) => m.v === e.mood)?.face}
+                      {moodOf(e.mood)?.face}
                     </span>
                   )}
                 </span>

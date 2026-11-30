@@ -64,6 +64,7 @@
   --color-m-surface: var(--m-surface);
   --color-m-raised: var(--m-raised);
   --color-m-line: var(--m-line);
+  --color-m-line-soft: var(--m-line-soft);
   --color-m-text: var(--m-text);
   --color-m-dim: var(--m-dim);
   --color-m-faint: var(--m-faint);
@@ -73,6 +74,7 @@
   --color-m-warn: var(--m-warn);
   --color-m-info: var(--m-info);
   --color-m-danger: var(--m-danger);
+  --shadow-m-sm: var(--m-shadow-sm);
 
   --color-y-bg: var(--y-bg);
   --color-y-surface: var(--y-surface);
@@ -202,6 +204,8 @@ body {
   --m-surface: #ffffff;
   --m-raised: #f1ece6;
   --m-line: #e4ddd4;
+  /* فاصلٌ أخفّ بين سطور متتابعة: يفصل ولا يقطع النظر */
+  --m-line-soft: #f0eae3;
   --m-text: #1d1a17;
   --m-dim: #6d655e;
   --m-faint: #9c948c;
@@ -212,6 +216,8 @@ body {
   --m-warn: #b8791a;
   --m-info: #2f6fa8;
   --m-danger: #c0392b;
+
+  --m-shadow-sm: 0 1px 2px rgba(29, 26, 23, 0.06);
 
   background-color: var(--m-bg);
   color: var(--m-text);

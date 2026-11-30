@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Income, Skill, Source, SourceSkill } from "../types";
 import { LEVELS } from "../types";
 import { patch, remove, save } from "../db";
-import { earnedBySkill, sourcesOfSkill } from "../core";
+import { earnedBySkill, idleSkills, sourcesOfSkill } from "../core";
 import { money, num } from "../money";
 import { Modal } from "../Modal";
 import { Card, Empty, Pips, rDanger, rField, rGhost, rOption, rPrimary, rQuiet } from "../ui";
@@ -44,7 +44,7 @@ export function Skills({
     [skills, sources, links, earned],
   );
 
-  const idle = rows.filter((r) => r.sources.length === 0);
+  const idle = useMemo(() => idleSkills(skills, links), [skills, links]);
   const top = rows[0]?.earned ?? 0;
 
   return (
@@ -129,7 +129,7 @@ export function Skills({
         <p className="rounded-xl bg-r-warn/10 px-4 py-3 text-xs leading-relaxed text-r-warn">
           <span className="mark">{num(idle.length)}</span>{" "}
           {idle.length === 1 ? "مهارة لا يقوم عليها مورد" : "مهارة لا يقوم عليها مورد"}:{" "}
-          {idle.map((r) => r.skill.name).join("، ")} — طاقةٌ معطّلة، أو بابٌ لم يُفتح بعد.
+          {idle.map((k) => k.name).join("، ")} — طاقةٌ معطّلة، أو بابٌ لم يُفتح بعد.
         </p>
       )}
 

@@ -34,11 +34,6 @@ const dayFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   year: "numeric",
 });
 
-const shortFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
-  day: "numeric",
-  month: "short",
-});
-
 const weekdayFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   weekday: "long",
 });
@@ -54,7 +49,6 @@ const timeFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
 });
 
 export const fmtDay = (iso: string) => dayFmt.format(dateOf(iso));
-export const fmtShort = (iso: string) => shortFmt.format(dateOf(iso));
 export const fmtWeekday = (iso: string) => weekdayFmt.format(dateOf(iso));
 export const fmtMonth = (y: number, m: number) => monthFmt.format(new Date(y, m, 15));
 export const fmtTime = (ts: string) => timeFmt.format(new Date(ts));
@@ -75,12 +69,6 @@ export function relDay(iso: string): string {
   if (d === -1) return "غدًا";
   return fmtDay(iso);
 }
-
-export const addDays = (iso: string, n: number) => {
-  const d = dateOf(iso);
-  d.setDate(d.getDate() + n);
-  return dayOf(d);
-};
 
 /* ===================== نصّ ===================== */
 

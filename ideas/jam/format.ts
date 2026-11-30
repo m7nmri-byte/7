@@ -7,11 +7,11 @@ const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 }
  * لتبقى الأرقام والتواريخ على صورتها. لكنّ ذلك يقلب القراءة:
  * النصّ في جريانٍ لاتينيّ يضع الرقم يسارًا والرمز يمينًا، فتقع
  * العين على الرمز قبل الرقم. فيُعزَل المبلغ كلّه في جريانٍ عربيّ
- * صريح ‎(RLI…PDI)‎ فيعود الرقم يمينًا والرمز بعده — وتصحّ الصورة
+ * صريح \u200e(RLI…PDI)\u200e فيعود الرقم يمينًا والرمز بعده — وتصحّ الصورة
  * داخل mark وخارجه على السواء.
  */
 export const money = (n: number | null | undefined) =>
-  `⁧${nf.format(Number(n) || 0)} ر.س⁩`;
+  `\u2067${nf.format(Number(n) || 0)} ر.س\u2069`;
 
 /**
  * مبلغٌ بإشارته. الإشارة من المُنسِّق لا من تجميع نصوص، فتخرج
@@ -24,7 +24,7 @@ const nfSigned = new Intl.NumberFormat("ar-SA-u-nu-latn", {
 });
 
 export const signedMoney = (n: number | null | undefined) =>
-  `⁧${nfSigned.format(Number(n) || 0)} ر.س⁩`;
+  `\u2067${nfSigned.format(Number(n) || 0)} ر.س\u2069`;
 
 export const num = (n: number | null | undefined) => nf.format(Number(n) || 0);
 

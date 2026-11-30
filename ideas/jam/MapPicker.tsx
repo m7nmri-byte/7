@@ -146,7 +146,7 @@ export function MapPicker({
         <button
           type="button"
           onClick={locate}
-          className="absolute bottom-2 end-2 rounded-lg bg-j-surface px-2.5 py-1.5 text-[11px] font-medium shadow-m-sm"
+          className="absolute bottom-2 end-2 rounded-lg bg-j-surface px-2.5 py-1.5 text-[11px] font-medium shadow-j-sm"
         >
           {locating ? "…" : "موقعي"}
         </button>

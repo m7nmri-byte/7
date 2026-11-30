@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Income as Row, Source } from "../types";
 import { remove } from "../db";
-import { byMonth } from "../core";
+import { byMonth, sumIncome } from "../core";
 import { fmtDate, fmtMonthKey, lastMonths, money, monthKey, num, today } from "../money";
 import { Card, Empty, Stat, rField, rOption } from "../ui";
 
@@ -40,10 +40,8 @@ export function Income({
   const prev = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
   const year = today().slice(0, 4);
 
-  const total = list.reduce((s, i) => s + Number(i.amount), 0);
-  const thisYear = list
-    .filter((i) => i.earned_on.startsWith(year))
-    .reduce((s, i) => s + Number(i.amount), 0);
+  const total = sumIncome(list);
+  const thisYear = sumIncome(list.filter((i) => i.earned_on.startsWith(year)));
 
   /** التجميع بالشهور يحفظ شكل القراءة: شهرٌ ثم ما دخل فيه */
   const groups = useMemo(() => {

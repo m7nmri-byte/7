@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Entry } from "../types";
 import {
-  MOODS,
+  moodOf,
   WEEKDAYS,
   byDay,
   dateOf,
@@ -148,7 +148,7 @@ export function Calendar({
                 </span>
                 {mood !== null && (
                   <span className="text-[9px] leading-none">
-                    {MOODS.find((m) => m.v === mood)?.face}
+                    {moodOf(mood)?.face}
                   </span>
                 )}
               </button>
@@ -196,7 +196,7 @@ export function Calendar({
                   {e.title && <span className="truncate text-xs font-semibold">{e.title}</span>}
                   {e.mood !== null && (
                     <span className="shrink-0 text-xs">
-                      {MOODS.find((m) => m.v === e.mood)?.face}
+                      {moodOf(e.mood)?.face}
                     </span>
                   )}
                   <span className="mark ms-auto shrink-0 text-[10px] text-y-faint">

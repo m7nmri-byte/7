@@ -9,6 +9,7 @@ import {
   earnedBySource,
   nudges,
   potentialTotal,
+  sumIncome,
 } from "../core";
 import { money, monthKey, num, today } from "../money";
 import { Card, Empty, rGhost } from "../ui";
@@ -34,7 +35,7 @@ export function Map({
   const months = useMemo(() => byMonth(income), [income]);
   const earned = useMemo(() => earnedBySource(income), [income]);
   const skillEarn = useMemo(() => earnedBySkill(income, links), [income, links]);
-  const todo = useMemo(() => nudges(sources, steps), [sources, steps]);
+  const todo = useMemo(() => nudges(sources, steps, income), [sources, steps, income]);
 
   const now = monthKey(today());
   const prevDate = new Date();
@@ -44,10 +45,8 @@ export function Map({
   const year = today().slice(0, 4);
   const thisMonth = months.get(now) ?? 0;
   const lastMonth = months.get(prev) ?? 0;
-  const thisYear = income
-    .filter((i) => i.earned_on.startsWith(year))
-    .reduce((s, i) => s + Number(i.amount), 0);
-  const allTime = income.reduce((s, i) => s + Number(i.amount), 0);
+  const thisYear = sumIncome(income.filter((i) => i.earned_on.startsWith(year)));
+  const allTime = sumIncome(income);
   const potential = potentialTotal(sources);
 
   /** ترتيب الموارد بما أدخلت — الستّة الأولى تكفي لتعرف أين المال */
@@ -143,9 +142,11 @@ export function Map({
                     backgroundColor:
                       n.kind === "overdue"
                         ? "var(--r-danger)"
-                        : n.kind === "no-step"
-                          ? "var(--r-warn)"
-                          : "var(--r-faint)",
+                        : n.kind === "quiet"
+                          ? "var(--r-info)"
+                          : n.kind === "no-step"
+                            ? "var(--r-warn)"
+                            : "var(--r-faint)",
                   }}
                 />
                 <span className="min-w-0 flex-1">
@@ -153,6 +154,8 @@ export function Map({
                   <span className="block truncate text-[11px] text-r-faint">
                     {n.kind === "overdue" &&
                       `${n.step?.title} — تأخّرت ${num(n.days ?? 0)} يومًا`}
+                    {n.kind === "quiet" &&
+                      `حالُه (يدرّ) ولم يدخل منه شيء منذ ${num(n.days ?? 0)} يومًا`}
                     {n.kind === "no-step" && "لا خطوة تالية — ما الذي بعده؟"}
                     {n.kind === "stale" && `فكرةٌ لم تُمسّ منذ ${num(n.days ?? 0)} يومًا`}
                   </span>

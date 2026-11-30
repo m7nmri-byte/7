@@ -141,21 +141,29 @@ export function sortSources(sources: Source[], earned: Map<string, number>): Sou
 /**
  * مواردُ تحتاج التفاتًا.
  *
- * ثلاثة أنواع، وكلٌّ منها سؤالٌ لا لوم:
- *  · متحرّكٌ بلا خطوةٍ تالية — ما الذي بعده؟
+ * أربعة أنواع، وكلٌّ منها سؤالٌ لا لوم:
  *  · خطوةٌ فات موعدها — أتُنجز أم يُزاح موعدها؟
+ *  · موردٌ كان يدرّ ثم سكت — أعرَضَ له عارض؟
+ *  · متحرّكٌ بلا خطوةٍ تالية — ما الذي بعده؟
  *  · فكرةٌ قديمة لم تُمسّ — أتُبدأ أم يُصرف عنها؟
  */
 export type Nudge = {
-  kind: "no-step" | "overdue" | "stale";
+  kind: "no-step" | "overdue" | "stale" | "quiet";
   source: Source;
   step?: Step;
   days?: number;
 };
 
-export function nudges(sources: Source[], steps: Step[], staleAfter = 45): Nudge[] {
+export function nudges(
+  sources: Source[],
+  steps: Step[],
+  income: Income[] = [],
+  staleAfter = 45,
+  quietAfter = 60,
+): Nudge[] {
   const out: Nudge[] = [];
   const now = today();
+  const last = lastIncomeOf(income);
 
   for (const s of sources) {
     if (s.status === "dropped") continue;
@@ -176,6 +184,23 @@ export function nudges(sources: Source[], steps: Step[], staleAfter = 45): Nudge
     }
 
     /**
+     * موردٌ حالُه «يدرّ» ولم يدخل منه شيءٌ منذ شهرين.
+     *
+     * الحال وصفٌ كتبه صاحبه مرّةً وبقي، والدخل واقعٌ يُسجَّل. فإذا
+     * افترقا فالسؤال عن الواقع لا عن الوصف — ولذلك يُقدَّم هذا
+     * على ما بعده، إذ موردٌ أثمر ثمّ سكت أولى بالالتفات من فكرةٍ
+     * لم تبدأ.
+     */
+    if (s.status === "earning") {
+      const seen = last.get(s.id);
+      const quiet = seen ? daysBetween(seen, now) : null;
+      if (quiet !== null && quiet >= quietAfter) {
+        out.push({ kind: "quiet", source: s, days: quiet });
+        continue;
+      }
+    }
+
+    /**
      * الفكرة تُسأل عن ركودها لا عن خلوّها من خطوة.
      *
      * فكرةٌ كُتبت اليوم بلا خطوات أمرٌ طبيعيّ لا يُنبَّه عليه؛ وإنّما
@@ -189,13 +214,21 @@ export function nudges(sources: Source[], steps: Step[], staleAfter = 45): Nudge
       continue;
     }
 
-    if (s.status !== "paused" && open.length === 0) {
+    /**
+     * السؤال عن الخطوة التالية إنّما يُوجَّه لما هو في الطريق.
+     *
+     * موردٌ يدرّ ولا خطوة عليه ليس متعثّرًا بل قائمٌ بنفسه — وبعض
+     * الموارد لا خطوات لها أصلًا كعائد استثمار. ولو نُبِّه عليه
+     * كل يوم لصارت قائمة «ما يحتاج التفاتًا» سجلًّا لكل شيء،
+     * فلا يُلتفت إليها. وما سكت منها بعد إدرار فله تنبيهه فوق.
+     */
+    if (s.status === "preparing" && open.length === 0) {
       out.push({ kind: "no-step", source: s });
     }
   }
 
-  /** الأشدّ إلحاحًا أوّلًا: ما فات موعده، ثم ما لا خطوة له، ثم الراكد */
-  const weight = { overdue: 0, "no-step": 1, stale: 2 } as const;
+  /** الأشدّ إلحاحًا أوّلًا: الفائت، فالساكت، فما لا خطوة له، فالراكد */
+  const weight = { overdue: 0, quiet: 1, "no-step": 2, stale: 3 } as const;
   return out.sort(
     (a, b) => weight[a.kind] - weight[b.kind] || (b.days ?? 0) - (a.days ?? 0),
   );

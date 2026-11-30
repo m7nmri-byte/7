@@ -4,7 +4,16 @@ import { useMemo, useState } from "react";
 import type { Income, Skill, Source, SourceSkill, Step } from "../types";
 import { EFFORTS, KINDS, STATUS, STATUS_TONE } from "../types";
 import { patch, remove, save } from "../db";
-import { actualMonthly, isOverdue, skillsOfSource, stepProgress, stepsOf } from "../core";
+import {
+  actualMonthly,
+  firstIncomeOf,
+  isOverdue,
+  lastIncomeOf,
+  skillsOfSource,
+  stepProgress,
+  stepsOf,
+  sumIncome,
+} from "../core";
 import { daysBetween, fmtDate, money, num, today } from "../money";
 import { Modal } from "../Modal";
 import { Empty, Pips, Tag, rDanger, rField, rGhost, rPrimary, rQuiet } from "../ui";
@@ -41,7 +50,9 @@ export function SourceSheet({
   const [note, setNote] = useState("");
 
   const mine = useMemo(() => income.filter((i) => i.source_id === source.id), [income, source.id]);
-  const total = mine.reduce((s, i) => s + Number(i.amount), 0);
+  const total = sumIncome(mine);
+  const firstGot = firstIncomeOf(mine).get(source.id) ?? null;
+  const lastGot = lastIncomeOf(mine).get(source.id) ?? null;
   const mySteps = useMemo(() => stepsOf(source.id, steps), [source.id, steps]);
   const prog = stepProgress(source.id, steps);
   const mySkills = useMemo(() => {
@@ -234,6 +245,26 @@ export function SourceSheet({
             <Row label="البدء">
               <span className="mark text-r-dim">{fmtDate(source.started_on)}</span>
             </Row>
+            {firstGot && (
+              <Row label="أوّل دخل">
+                <span className="mark text-r-dim">{fmtDate(firstGot)}</span>
+              </Row>
+            )}
+            {lastGot && (
+              <Row label="آخر دخل">
+                <span
+                  className="mark"
+                  style={{
+                    color:
+                      daysBetween(lastGot, today()) >= 60
+                        ? "var(--r-info)"
+                        : "var(--r-dim)",
+                  }}
+                >
+                  {fmtDate(lastGot)}
+                </span>
+              </Row>
+            )}
             {source.started_on && (
               <Row label="منذ">
                 <span className="text-r-dim">
