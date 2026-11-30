@@ -57,8 +57,11 @@ export default function YawmiyatiView() {
             <p className="text-sm font-semibold text-y-danger">تعذّر فتح الدفتر</p>
             <p className="text-xs leading-relaxed text-y-dim">{coreError}</p>
             <p className="text-xs leading-relaxed text-y-faint">
-              جدولا هذا الدفتر موجودان، لكنّهما بلا صلاحيات للمتصفّح بعد. أمرهما في
-              ideas/yawmiyati/sql/grants.sql
+              الدفتر لم يُفتح في قاعدة البيانات بعد. في محرّر SQL في Supabase: شغّل
+              <span className="mark"> ideas/yawmiyati/sql/schema.sql </span>
+              لإنشاء جدوليه، ثم
+              <span className="mark"> ideas/yawmiyati/sql/grants.sql </span>
+              ليُؤذن للمتصفّح بقراءتهما.
             </p>
           </div>
         ) : booting ? (

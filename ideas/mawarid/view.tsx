@@ -83,8 +83,11 @@ export default function MawaridView() {
             <p className="text-sm font-semibold text-r-danger">تعذّر الوصول إلى البيانات</p>
             <p className="text-xs leading-relaxed text-r-dim">{coreError}</p>
             <p className="text-xs leading-relaxed text-r-faint">
-              جداول هذا النظام موجودة، لكنّها بلا صلاحيات للمتصفّح بعد. أمرها في
-              ideas/mawarid/sql/grants.sql
+              الخريطة لم تُفتح في قاعدة البيانات بعد. في محرّر SQL في Supabase: شغّل
+              <span className="mark"> ideas/mawarid/sql/schema.sql </span>
+              لإنشاء جداولها، ثم
+              <span className="mark"> ideas/mawarid/sql/grants.sql </span>
+              ليُؤذن للمتصفّح بقراءتها.
             </p>
           </div>
         ) : booting ? (
