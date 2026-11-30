@@ -1,7 +1,30 @@
 const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 });
 
+/**
+ * المبلغ ثمّ الرمز — «2,750 ر.س» تُقرأ من اليمين فالرقم أوّلًا.
+ *
+ * المبالغ تُعرض داخل عنصرٍ صنفه mark، وmark يفرض direction:ltr
+ * لتبقى الأرقام والتواريخ على صورتها. لكنّ ذلك يقلب القراءة:
+ * النصّ في جريانٍ لاتينيّ يضع الرقم يسارًا والرمز يمينًا، فتقع
+ * العين على الرمز قبل الرقم. فيُعزَل المبلغ كلّه في جريانٍ عربيّ
+ * صريح ‎(RLI…PDI)‎ فيعود الرقم يمينًا والرمز بعده — وتصحّ الصورة
+ * داخل mark وخارجه على السواء.
+ */
 export const money = (n: number | null | undefined) =>
-  `${nf.format(Number(n) || 0)} ر.س`;
+  `⁧${nf.format(Number(n) || 0)} ر.س⁩`;
+
+/**
+ * مبلغٌ بإشارته. الإشارة من المُنسِّق لا من تجميع نصوص، فتخرج
+ * ملتصقةً بالرقم داخل عزله؛ ولو كُتبت خارجه لانفصلت عنه إلى
+ * الطرف الآخر من السطر.
+ */
+const nfSigned = new Intl.NumberFormat("ar-SA-u-nu-latn", {
+  maximumFractionDigits: 2,
+  signDisplay: "always",
+});
+
+export const signedMoney = (n: number | null | undefined) =>
+  `⁧${nfSigned.format(Number(n) || 0)} ر.س⁩`;
 
 export const num = (n: number | null | undefined) => nf.format(Number(n) || 0);
 

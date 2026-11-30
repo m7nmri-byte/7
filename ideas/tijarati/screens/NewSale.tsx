@@ -375,7 +375,7 @@ export function NewSale({
 
         <div className="flex flex-col gap-2 rounded-2xl border border-t-line bg-t-surface p-4 shadow-t-sm text-xs">
           <Row label="المجموع" value={money(totals.subtotal)} />
-          {totals.discount > 0 && <Row label="الخصم" value={"− " + money(totals.discount)} />}
+          {totals.discount > 0 && <Row label="الخصم" value={money(-totals.discount)} />}
           {totals.delivery > 0 && <Row label="التوصيل" value={money(totals.delivery)} />}
           <div className="flex items-baseline justify-between border-t border-t-line pt-2 text-sm font-bold">
             <span>الإجمالي</span>

@@ -231,7 +231,7 @@ export function Sales({
               return (
                 <dl className="flex flex-col gap-1.5 rounded-xl bg-t-raised px-4 py-3 text-xs">
                   <Row label="المجموع" value={money(t.subtotal)} />
-                  {t.discount > 0 && <Row label="الخصم" value={"− " + money(t.discount)} />}
+                  {t.discount > 0 && <Row label="الخصم" value={money(-t.discount)} />}
                   {t.delivery > 0 && <Row label="التوصيل" value={money(t.delivery)} />}
                   <div className="flex justify-between border-t border-t-line pt-1.5 text-sm font-bold">
                     <dt>الإجمالي</dt>

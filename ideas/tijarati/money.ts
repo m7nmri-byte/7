@@ -21,8 +21,18 @@ export function setCurrency(next: string | null | undefined) {
   if (clean) symbol = clean;
 }
 
+/**
+ * المبلغ ثمّ الرمز — «2,750 ر.س» تُقرأ من اليمين فالرقم أوّلًا.
+ *
+ * المبالغ تُعرض داخل عنصرٍ صنفه mark، وmark يفرض direction:ltr
+ * لتبقى الأرقام والتواريخ على صورتها. لكنّ ذلك يقلب القراءة:
+ * النصّ في جريانٍ لاتينيّ يضع الرقم يسارًا والرمز يمينًا، فتقع
+ * العين على الرمز قبل الرقم. فيُعزَل المبلغ كلّه في جريانٍ عربيّ
+ * صريح ‎(RLI…PDI)‎ فيعود الرقم يمينًا والرمز بعده — وتصحّ الصورة
+ * داخل mark وخارجه على السواء.
+ */
 export const money = (n: number | null | undefined) =>
-  `${nf.format(Number(n) || 0)} ${symbol}`;
+  `⁧${nf.format(Number(n) || 0)} ${symbol}⁩`;
 
 export const qtyText = (n: number | null | undefined) => nf.format(Number(n) || 0);
 

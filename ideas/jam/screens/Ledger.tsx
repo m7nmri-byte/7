@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { EntryKind, Grant, LedgerEntry, Program, Settings } from "../types";
 import { remove, save } from "../db";
-import { fmtDate, money } from "../format";
+import { fmtDate, money, signedMoney } from "../format";
 import { Empty, Modal, Stat, jField, jGhost, jPrimary } from "../ui";
 import { FileField } from "../FileField";
 import {
@@ -251,7 +251,7 @@ export function Ledger({
                 className="mark shrink-0 text-sm font-semibold"
                 style={{ color: e.kind === "income" ? "var(--j-ok)" : "var(--j-danger)" }}
               >
-                {(e.kind === "income" ? "+" : "−") + money(e.amount)}
+                {signedMoney(e.kind === "income" ? e.amount : -e.amount)}
               </span>
               <span className="mark hidden w-28 shrink-0 text-end text-xs text-j-faint sm:block">
                 {money(balance.get(e.id) ?? 0)}

@@ -32,13 +32,21 @@ function Figure({
   label,
   value,
   alert,
+  divider,
 }: {
   label: string;
   value: string;
   alert?: boolean;
+  /** خطٌّ يفصله عمّا قبله، فتُقرأ الأربعة مجموعةً واحدة */
+  divider?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div
+      className={
+        "flex min-w-0 flex-col gap-0.5 px-4 first:ps-0 " +
+        (divider ? "border-s border-t-line" : "")
+      }
+    >
       <span
         className="mark truncate text-base font-bold tabular-nums"
         style={{ color: alert ? "var(--t-danger)" : "var(--t-text)" }}
@@ -128,34 +136,30 @@ export function Home({
        * كلّها أو لا يُقرأ منها شيء.
        */}
       <section className="rounded-2xl border border-t-line bg-t-surface p-5 shadow-t-sm">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-t-dim">صافي {monthName}</span>
-            <span
-              className="mark text-3xl font-bold tabular-nums"
-              style={{
-                color:
-                  m.net === 0
-                    ? "var(--t-text)"
-                    : m.net > 0
-                      ? "var(--t-ok)"
-                      : "var(--t-danger)",
-              }}
-            >
-              {money(m.net)}
-            </span>
-          </div>
-
-          <span className="text-[11px] text-t-faint">
-            بعد ثمن البضاعة والمصروفات
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs text-t-dim">صافي {monthName}</span>
+          <span
+            className="mark text-3xl font-bold tabular-nums"
+            style={{
+              color:
+                m.net === 0 ? "var(--t-text)" : m.net > 0 ? "var(--t-ok)" : "var(--t-danger)",
+            }}
+          >
+            {money(m.net)}
           </span>
+          {/* التلميح تحت الرقم لا في الطرف المقابل، فيُقرآن معًا */}
+          <span className="text-[11px] text-t-faint">بعد ثمن البضاعة والمصروفات</span>
         </div>
 
-        <div className="mt-4 flex gap-4 border-t border-t-line pt-4">
+        {/*
+         * الأربعة مجموعةٌ واحدة يفصلها خطّ، لا أربعةٌ ممدودة على عرض
+         * البطاقة — فالتباعد يجعل العين تسافر بين ما يُقرأ معًا.
+         */}
+        <div className="mt-4 grid max-w-xl grid-cols-2 border-t border-t-line pt-4 sm:grid-cols-4">
           <Figure label="المبيعات" value={money(m.sales)} />
-          <Figure label="الربح الإجمالي" value={money(m.grossProfit)} alert={m.grossProfit < 0} />
-          <Figure label="المصروفات" value={money(m.expenses)} />
-          <Figure label="الفواتير" value={String(m.orders)} />
+          <Figure label="الربح الإجمالي" value={money(m.grossProfit)} alert={m.grossProfit < 0} divider />
+          <Figure label="المصروفات" value={money(m.expenses)} divider />
+          <Figure label="الفواتير" value={String(m.orders)} divider />
         </div>
       </section>
 
@@ -182,8 +186,8 @@ export function Home({
           </span>
         )}
         <span className="flex items-baseline gap-1.5">
+          <span className="text-t-faint">فواتير</span>
           <span className="mark font-semibold">{t.orders}</span>
-          <span className="text-t-faint">فاتورة</span>
         </span>
 
         <span className="flex-1" />
@@ -216,7 +220,7 @@ export function Home({
           </header>
 
           {lowItems.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[11px] text-t-faint">
+            <p className="px-4 py-4 text-center text-[11px] text-t-faint">
               لا شيء تحت الحدّ
             </p>
           ) : (
@@ -262,7 +266,7 @@ export function Home({
           </header>
 
           {debts.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[11px] text-t-faint">لا ديون</p>
+            <p className="px-4 py-4 text-center text-[11px] text-t-faint">لا ديون</p>
           ) : (
             debts.slice(0, 6).map((x, i) => (
               <div
