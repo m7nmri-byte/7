@@ -46,8 +46,6 @@ export type Purchase = {
   number: number;
   supplier: string | null;
   bought_on: string;
-  /** الشحن والجمارك — تُوزَّع على البنود بنسبة قيمة كلٍّ منها */
-  extra_cost: number;
   notes: string | null;
 };
 
@@ -57,7 +55,6 @@ export type PurchaseLine = {
   item_id: string;
   qty: number;
   unit_cost: number;
-  extra_share: number;
 };
 
 export type Sale = {
@@ -66,6 +63,10 @@ export type Sale = {
   customer_id: string | null;
   sold_on: string;
   discount: number;
+  /** ما يدفعه العميل مقابل التوصيل — يزيد ما تقبضه */
+  delivery_fee: number;
+  /** ما تدفعه للمندوب. صفرٌ إن كنت توصّل بنفسك، فيصير الرسم ربحًا */
+  delivery_cost: number;
   /** cash | credit */
   payment: string;
   paid: number;

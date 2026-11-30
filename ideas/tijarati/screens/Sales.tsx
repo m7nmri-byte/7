@@ -36,7 +36,13 @@ export function Sales({
   const linesOf = (saleId: string) => lines.filter((l) => l.sale_id === saleId);
 
   const totalsOf = (s: Sale) =>
-    saleTotals(linesOf(s.id), s.discount, Number(settings?.tax_percent ?? 0));
+    saleTotals(
+      linesOf(s.id),
+      s.discount,
+      Number(settings?.tax_percent ?? 0),
+      Number(s.delivery_fee),
+      Number(s.delivery_cost),
+    );
 
   const shown = useMemo(() => {
     const t = q.trim();
@@ -226,6 +232,7 @@ export function Sales({
                 <dl className="flex flex-col gap-1.5 rounded-xl bg-t-raised px-4 py-3 text-xs">
                   <Row label="المجموع" value={money(t.subtotal)} />
                   {t.discount > 0 && <Row label="الخصم" value={"− " + money(t.discount)} />}
+                  {t.delivery > 0 && <Row label="التوصيل" value={money(t.delivery)} />}
                   <div className="flex justify-between border-t border-t-line pt-1.5 text-sm font-bold">
                     <dt>الإجمالي</dt>
                     <dd className="mark">{money(t.total)}</dd>
@@ -233,7 +240,10 @@ export function Sales({
                   {t.tax > 0 && (
                     <Row label={`منها ض.ق.م ${settings?.tax_percent}٪`} value={money(t.tax)} />
                   )}
-                  <Row label="التكلفة" value={money(t.cost)} />
+                  <Row label="تكلفة البضاعة" value={money(t.cost)} />
+                  {t.deliveryCost > 0 && (
+                    <Row label="أجرة المندوب" value={money(t.deliveryCost)} />
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-t-dim">الربح</dt>
                     <dd

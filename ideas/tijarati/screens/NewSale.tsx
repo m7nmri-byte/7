@@ -34,6 +34,9 @@ export function NewSale({
   const [lines, setLines] = useState<Line[]>([]);
   const [q, setQ] = useState("");
   const [discount, setDiscount] = useState(0);
+  /** ما يدفعه العميل للتوصيل، وما تدفعه للمندوب إن كنت تدفع */
+  const [deliveryFee, setDeliveryFee] = useState(0);
+  const [deliveryCost, setDeliveryCost] = useState(0);
   const [customerId, setCustomerId] = useState("");
   const [payment, setPayment] = useState<"cash" | "credit">("cash");
   const [paid, setPaid] = useState("");
@@ -54,8 +57,9 @@ export function NewSale({
   }, [items, q]);
 
   const totals = useMemo(
-    () => saleTotals(lines, discount, Number(settings?.tax_percent ?? 0)),
-    [lines, discount, settings],
+    () =>
+      saleTotals(lines, discount, Number(settings?.tax_percent ?? 0), deliveryFee, deliveryCost),
+    [lines, discount, settings, deliveryFee, deliveryCost],
   );
 
   const add = (item: Item) => {
@@ -90,6 +94,8 @@ export function NewSale({
   const reset = () => {
     setLines([]);
     setDiscount(0);
+    setDeliveryFee(0);
+    setDeliveryCost(0);
     setCustomerId("");
     setPayment("cash");
     setPaid("");
@@ -127,6 +133,8 @@ export function NewSale({
         customer_id: customerId || null,
         sold_on: today(),
         discount: totals.discount,
+        delivery_fee: totals.delivery,
+        delivery_cost: totals.deliveryCost,
         payment,
         paid: paidNow,
         notes: notes.trim() || null,
@@ -315,6 +323,35 @@ export function NewSale({
             />
           </label>
 
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-t-dim">توصيل على العميل</span>
+              <input
+                type="number"
+                className={tField + " mark"}
+                value={deliveryFee}
+                onChange={(e) => setDeliveryFee(Number(e.target.value) || 0)}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-t-dim">أجرة المندوب</span>
+              <input
+                type="number"
+                className={tField + " mark"}
+                value={deliveryCost}
+                onChange={(e) => setDeliveryCost(Number(e.target.value) || 0)}
+                placeholder="0"
+              />
+            </label>
+          </div>
+          {deliveryFee > 0 && (
+            <p className="text-[10px] leading-relaxed text-t-faint">
+              {deliveryCost > 0
+                ? "ربح التوصيل " + (deliveryFee - deliveryCost).toFixed(2)
+                : "توصّله بنفسك، فالرسم كلّه ربح. واتركه صفرًا إن لم تدفع لأحد."}
+            </p>
+          )}
+
           {payment === "credit" && (
             <label className="flex flex-col gap-1.5">
               <span className="text-xs text-t-dim">المدفوع الآن</span>
@@ -339,6 +376,7 @@ export function NewSale({
         <div className="flex flex-col gap-2 rounded-2xl border border-t-line bg-t-surface p-4 shadow-t-sm text-xs">
           <Row label="المجموع" value={money(totals.subtotal)} />
           {totals.discount > 0 && <Row label="الخصم" value={"− " + money(totals.discount)} />}
+          {totals.delivery > 0 && <Row label="التوصيل" value={money(totals.delivery)} />}
           <div className="flex items-baseline justify-between border-t border-t-line pt-2 text-sm font-bold">
             <span>الإجمالي</span>
             <span className="mark text-t-brand">{money(totals.total)}</span>
@@ -346,7 +384,10 @@ export function NewSale({
           {totals.tax > 0 && (
             <Row label={`منها ض.ق.م ${settings?.tax_percent}٪`} value={money(totals.tax)} faint />
           )}
-          <Row label="التكلفة" value={money(totals.cost)} faint />
+          <Row label="تكلفة البضاعة" value={money(totals.cost)} faint />
+          {totals.deliveryCost > 0 && (
+            <Row label="أجرة المندوب" value={money(totals.deliveryCost)} faint />
+          )}
           <div className="flex items-baseline justify-between">
             <span className="text-t-dim">الربح</span>
             <span

@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import type { Item, Purchase } from "../types";
 import { insertMany, save } from "../db";
-import { fmtDate, landedCost, money, qtyText, spreadExtra, today } from "../money";
-import { Empty, Stat, tField, tGhost, tPrimary } from "../ui";
+import { fmtDate, money, qtyText, today } from "../money";
+import { Empty, tField, tGhost, tPrimary } from "../ui";
 import { Modal } from "../Modal";
 
 type Line = { item_id: string; name: string; qty: number; unit_cost: number };
@@ -21,7 +21,6 @@ export function Purchases({
   const [open, setOpen] = useState(false);
   const [supplier, setSupplier] = useState("");
   const [boughtOn, setBoughtOn] = useState(today());
-  const [extra, setExtra] = useState(0);
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [q, setQ] = useState("");
@@ -34,9 +33,7 @@ export function Purchases({
     return items.filter((i) => i.name.includes(t) || (i.sku ?? "").includes(t)).slice(0, 8);
   }, [items, q]);
 
-  const shares = useMemo(() => spreadExtra(lines, extra), [lines, extra]);
   const goods = lines.reduce((s, l) => s + l.qty * l.unit_cost, 0);
-  const grand = goods + (Number(extra) || 0);
 
   const add = (item: Item) => {
     setQ("");
@@ -53,7 +50,6 @@ export function Purchases({
   const reset = () => {
     setLines([]);
     setSupplier("");
-    setExtra(0);
     setNotes("");
     setBoughtOn(today());
   };
@@ -66,32 +62,26 @@ export function Purchases({
       const purchase = (await save("tij_purchases", {
         supplier: supplier.trim() || null,
         bought_on: boughtOn,
-        extra_cost: Number(extra) || 0,
         notes: notes.trim() || null,
       })) as { id: string; number: number };
 
       await insertMany(
         "tij_purchase_lines",
-        lines.map((l, i) => ({
+        lines.map((l) => ({
           purchase_id: purchase.id,
           item_id: l.item_id,
           qty: l.qty,
           unit_cost: l.unit_cost,
-          extra_share: shares[i] ?? 0,
         })),
       );
 
-      /**
-       * حركة الدخول بالتكلفة الواصلة — سعر الشراء زائد نصيب الوحدة
-       * من الشحن. وتسجيلها بسعر الشراء وحده يجعل المتوسّط أقلّ من
-       * الحقيقة، فيظهر ربحٌ لم يقع.
-       */
+      /** حركة الدخول بتكلفة الشراء، فيُعاد حساب المتوسّط المرجّح */
       await insertMany(
         "tij_moves",
-        lines.map((l, i) => ({
+        lines.map((l) => ({
           item_id: l.item_id,
           qty: l.qty,
-          unit_cost: landedCost(l.qty, l.unit_cost, shares[i] ?? 0),
+          unit_cost: l.unit_cost,
           reason: "purchase",
           ref_id: purchase.id,
           moved_on: boughtOn,
@@ -108,14 +98,12 @@ export function Purchases({
     }
   };
 
-  const spent = purchases.reduce((s, p) => s + Number(p.extra_cost), 0);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs leading-relaxed text-t-dim">
-          كل شحنةٍ تدخل ترفع الرصيد وتُعيد حساب متوسّط التكلفة. والشحن يُوزَّع على
-          البنود بنسبة قيمة كلٍّ منها، فيدخل في ثمن الصنف ولا يضيع.
+          كل شحنةٍ تدخل ترفع الرصيد وتُعيد حساب متوسّط التكلفة المرجّح.
         </p>
         <button onClick={() => setOpen(true)} className={tPrimary}>
           + فاتورة شراء
@@ -123,14 +111,9 @@ export function Purchases({
       </div>
 
       {purchases.length === 0 ? (
-        <Empty title="لا مشتريات" hint="سجّل هنا ما تشتريه من بضاعة، ومعه الشحن" />
+        <Empty title="لا مشتريات" hint="سجّل هنا ما تشتريه من بضاعة ليدخل المخزون" />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
-            <Stat label="عدد الفواتير" value={purchases.length} />
-            <Stat label="مجموع الشحن" value={money(spent)} tone="var(--t-accent)" />
-          </div>
-
           <div className="overflow-hidden rounded-2xl border border-t-line bg-t-surface shadow-t-sm">
             {purchases.map((p, i) => (
               <div
@@ -151,11 +134,6 @@ export function Purchases({
                     {p.notes ? " · " + p.notes : ""}
                   </span>
                 </span>
-                {Number(p.extra_cost) > 0 && (
-                  <span className="mark shrink-0 text-[11px] text-t-accent">
-                    شحن {money(p.extra_cost)}
-                  </span>
-                )}
               </div>
             ))}
           </div>
@@ -234,12 +212,6 @@ export function Purchases({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs">{l.name}</span>
-                  {/* التكلفة الواصلة تُعرض وقت الإدخال، فيُرى أثر الشحن */}
-                  {(shares[i] ?? 0) > 0 && (
-                    <span className="mark block text-[10px] text-t-accent">
-                      الواصلة {money(landedCost(l.qty, l.unit_cost, shares[i] ?? 0))}
-                    </span>
-                  )}
                 </span>
                 <input
                   type="number"
@@ -268,16 +240,6 @@ export function Purchases({
           </div>
         )}
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs text-t-dim">الشحن والجمارك — تُوزَّع على البنود</span>
-          <input
-            type="number"
-            className={tField + " mark"}
-            value={extra}
-            onChange={(e) => setExtra(Number(e.target.value) || 0)}
-          />
-        </label>
-
         <input
           className={tField}
           value={notes}
@@ -287,17 +249,9 @@ export function Purchases({
 
         {lines.length > 0 && (
           <dl className="flex flex-col gap-1.5 rounded-xl bg-t-raised px-4 py-3 text-xs">
-            <div className="flex justify-between">
-              <dt className="text-t-dim">البضاعة</dt>
+            <div className="flex justify-between font-bold">
+              <dt>إجمالي الفاتورة</dt>
               <dd className="mark">{money(goods)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-t-dim">الشحن</dt>
-              <dd className="mark">{money(extra)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-t-line pt-1.5 font-bold">
-              <dt>الإجمالي</dt>
-              <dd className="mark">{money(grand)}</dd>
             </div>
             <p className="text-[10px] text-t-faint">
               {qtyText(lines.reduce((s, l) => s + l.qty, 0))} وحدة تدخل المخزون

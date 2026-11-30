@@ -34,58 +34,21 @@ export const today = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-/* ===================== تكلفة الشراء ===================== */
-
-/**
- * توزيع الشحن على بنود فاتورة الشراء.
- *
- * بنسبة قيمة كل بند لا بعدده: شحنةٌ فيها قطعةٌ بألف وعشرُ قطعٍ بعشرة
- * ليس نصيبها من الشحن متساويًا. والقسمة بالعدد تُثقل الرخيص وتُخفّف
- * الغالي، فتكذب تكلفةُ الاثنين.
- *
- * والباقي بعد التقريب يُضاف إلى آخر بند، فلا يضيع قرشٌ من الشحن.
- */
-export function spreadExtra(
-  lines: { qty: number; unit_cost: number }[],
-  extra: number,
-): number[] {
-  const total = Number(extra) || 0;
-  if (total <= 0 || lines.length === 0) return lines.map(() => 0);
-
-  const values = lines.map((l) => (Number(l.qty) || 0) * (Number(l.unit_cost) || 0));
-  const sum = values.reduce((a, b) => a + b, 0);
-
-  /** فاتورةٌ قيمتها صفر — يُقسَم الشحن بالتساوي، فلا قسمة على صفر */
-  if (sum <= 0) {
-    const each = Math.round((total / lines.length) * 100) / 100;
-    return lines.map((_, i) =>
-      i === lines.length - 1 ? Math.round((total - each * (lines.length - 1)) * 100) / 100 : each,
-    );
-  }
-
-  const shares = values.map((v) => Math.round((total * (v / sum)) * 100) / 100);
-  const spread = shares.reduce((a, b) => a + b, 0);
-  shares[shares.length - 1] = Math.round((shares[shares.length - 1] + (total - spread)) * 100) / 100;
-  return shares;
-}
-
-/** تكلفة الوحدة بعد نصيبها من الشحن */
-export const landedCost = (qty: number, unitCost: number, extraShare: number) => {
-  const q = Number(qty) || 0;
-  if (q === 0) return Number(unitCost) || 0;
-  return (Number(unitCost) || 0) + (Number(extraShare) || 0) / q;
-};
-
 /* ===================== ربح البيعة ===================== */
 
 export type SaleTotals = {
   /** مجموع البنود قبل الخصم */
   subtotal: number;
   discount: number;
+  /** ما يدفعه العميل مقابل التوصيل */
+  delivery: number;
+  /** ما يدفعه العميل كلّه: البضاعة بعد الخصم زائد التوصيل */
   total: number;
   /** تكلفة البضاعة المباعة — من التكلفة المجمَّدة لا الحالية */
   cost: number;
-  /** الربح الإجمالي: الإيراد ناقص تكلفة البضاعة */
+  /** ما دفعتَه للمندوب */
+  deliveryCost: number;
+  /** الربح الإجمالي بعد ثمن البضاعة وأجرة المندوب */
   profit: number;
   /** نسبة الربح من البيع */
   margin: number | null;
@@ -101,11 +64,17 @@ export type SaleTotals = {
  *
  * والضريبة محتواة في السعر كما يُعرض في السعودية، فتُستخرج من
  * الإجمالي ولا تُضاف فوقه — وإضافتها تحسبها مرّتين.
+ *
+ * والتوصيل: ما يدفعه العميل يزيد ما تقبضه، وما تدفعه للمندوب يُطرح
+ * معه. فإن كنت توصّل بنفسك بقي ما تدفعه صفرًا وصار الرسم ربحًا —
+ * وهو الصواب. وإن دفعتَ لمندوب فالفرق وحده ربحٌ، لا الرسم كلّه.
  */
 export function saleTotals(
   lines: { qty: number; unit_price: number; unit_cost: number }[],
   discount: number,
   taxPercent: number,
+  delivery = 0,
+  deliveryCost = 0,
 ): SaleTotals {
   const subtotal = lines.reduce(
     (s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0),
@@ -116,15 +85,19 @@ export function saleTotals(
     0,
   );
   const cut = Math.max(0, Math.min(Number(discount) || 0, subtotal));
-  const total = subtotal - cut;
-  const profit = total - cost;
+  const fee = Number(delivery) || 0;
+  const paidOut = Number(deliveryCost) || 0;
+  const total = subtotal - cut + fee;
+  const profit = total - cost - paidOut;
   const rate = Number(taxPercent) || 0;
 
   return {
     subtotal,
     discount: cut,
+    delivery: fee,
     total,
     cost,
+    deliveryCost: paidOut,
     profit,
     margin: total > 0 ? (profit / total) * 100 : null,
     tax: rate > 0 ? total * (rate / (100 + rate)) : 0,
@@ -134,6 +107,7 @@ export function saleTotals(
 /* ===================== تقرير فترة ===================== */
 
 export type PeriodReport = {
+  /** ما قبضتَه كلّه: البضاعة بعد الخصم زائد رسوم التوصيل */
   sales: number;
   cost: number;
   grossProfit: number;
@@ -163,8 +137,17 @@ export function periodReport(
 
   const gross = mine.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0);
   const cut = sales.reduce((s, x) => s + (Number(x.discount) || 0), 0);
-  const revenue = gross - cut;
-  const cost = mine.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_cost) || 0), 0);
+  const fees = sales.reduce((s, x) => s + (Number(x.delivery_fee) || 0), 0);
+  const couriers = sales.reduce((s, x) => s + (Number(x.delivery_cost) || 0), 0);
+
+  const revenue = gross - cut + fees;
+  /**
+   * أجرة المندوب تكلفةُ بيعةٍ بعينها لا مصروفَ شهر، فتدخل في الربح
+   * الإجمالي مع ثمن البضاعة. ووضعها في المصروفات يُخفي أنّ رسم
+   * التوصيل الذي تأخذه قد لا يغطّي ما تدفعه.
+   */
+  const cost =
+    mine.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_cost) || 0), 0) + couriers;
   const spent = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const grossProfit = revenue - cost;
 

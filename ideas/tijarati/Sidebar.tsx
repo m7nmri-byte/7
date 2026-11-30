@@ -93,8 +93,20 @@ export function Sidebar({
   const list = (
     <>
       <div className="flex items-center gap-2.5 border-b border-t-line px-4 py-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-t-brand text-sm font-bold text-white">
-          ت
+        {/* أيقونة الصندوق نفسها التي يُثبَّت بها التطبيق، فالهوية واحدة */}
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-t-brand text-white">
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3.5 8.2 12 4l8.5 4.2v7.6L12 20l-8.5-4.2zM3.5 8.2 12 12.4l8.5-4.2M12 12.4V20" />
+          </svg>
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold">
