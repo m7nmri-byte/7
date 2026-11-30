@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { Note, Task, Topic } from "../types";
-import { patch, save } from "../db";
-import { excerpt, isOverdue, normalize, num, since, words } from "../format";
+import { save } from "../db";
+import { excerpt, normalize, num, since, words } from "../format";
 import { Card, Empty, sField, sGhost, sOption, sPrimary } from "../ui";
 import { TopicForm } from "./TopicForm";
+import { TaskTree } from "../TaskTree";
+import { treeProgress } from "../tasks";
 
 /**
  * المسارات: لوحٌ لا فهرس.
@@ -127,15 +129,10 @@ function TopicCard({
   const written = mine.reduce((s, n) => s + words(n.body), 0);
 
   const all = useMemo(() => tasks.filter((t) => t.topic_id === topic.id), [tasks, topic.id]);
-  const main = useMemo(
-    () => all.filter((t) => !t.parent_id).sort((a, b) => a.sort_order - b.sort_order),
-    [all],
-  );
-  const done = all.filter((t) => t.done).length;
-  const pct = all.length ? (done / all.length) * 100 : 0;
-  const open = main.filter((t) => !t.done);
-
-  const subOf = (id: string) => all.filter((t) => t.parent_id === id);
+  const roots = useMemo(() => all.filter((t) => !t.parent_id), [all]);
+  const { done, total } = treeProgress(all);
+  const pct = total ? (done / total) * 100 : 0;
+  const openCount = total - done;
 
   const add = async () => {
     const t = title.trim();
@@ -145,21 +142,13 @@ function TopicCard({
       await save("msr_tasks", {
         topic_id: topic.id,
         title: t,
-        sort_order: main.length,
+        sort_order: roots.length,
       });
       setTitle("");
       onChanged();
     } finally {
       setBusy(false);
     }
-  };
-
-  const tick = async (id: string, next: boolean) => {
-    await patch("msr_tasks", id, {
-      done: next,
-      done_on: next ? new Date().toISOString().slice(0, 10) : null,
-    });
-    onChanged();
   };
 
   return (
@@ -202,61 +191,10 @@ function TopicCard({
         </div>
       )}
 
-      {/* ===== المهامّ الرئيسة ظاهرةً من خارج المسار ===== */}
-      {open.length > 0 ? (
-        <div className="flex flex-col divide-y divide-s-line">
-          {open.slice(0, 4).map((t) => {
-            const subs = subOf(t.id);
-            const subsDone = subs.filter((x) => x.done).length;
-            const openSubs = subs.filter((x) => !x.done);
-            return (
-              <div key={t.id} className="flex flex-col gap-1.5 py-2">
-                <div className="flex items-start gap-2.5">
-                  <button
-                    onClick={() => void tick(t.id, true)}
-                    aria-label="أنجزتها"
-                    title="أنجزتها"
-                    className="mt-0.5 size-4 shrink-0 rounded-full border-2 transition-colors hover:bg-s-ok/20"
-                    style={{
-                      borderColor: isOverdue(t.due_date, t.done)
-                        ? "var(--s-danger)"
-                        : "var(--s-line)",
-                    }}
-                  />
-                  <span className="min-w-0 flex-1 text-xs">
-                    {t.title}
-                    {subs.length > 0 && (
-                      <span className="mark ms-1.5 text-[10px] text-s-faint">
-                        {num(subsDone)}/{num(subs.length)}
-                      </span>
-                    )}
-                  </span>
-                </div>
-
-                {/* الفروع تُنجَز من اللوح كأمّهاتها — ولا يُشترط فتح المسار */}
-                {openSubs.map((x) => (
-                  <div key={x.id} className="flex items-start gap-2.5 ps-6">
-                    <button
-                      onClick={() => void tick(x.id, true)}
-                      aria-label="أنجزتها"
-                      title="أنجزتها"
-                      className="mt-0.5 size-3.5 shrink-0 rounded-full border-2 border-s-line transition-colors hover:bg-s-ok/20"
-                    />
-                    <span className="min-w-0 flex-1 text-[11px] text-s-dim">{x.title}</span>
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-
-          {open.length > 4 && (
-            <button
-              onClick={onOpen}
-              className="py-2 text-start text-[11px] text-s-faint transition-colors hover:text-s-brand"
-            >
-              وغيرها {num(open.length - 4)} ←
-            </button>
-          )}
+      {/* ===== الشجرة كاملةً من خارج المسار: تُنجَز وتُزاد فروعها ===== */}
+      {openCount > 0 ? (
+        <div className="border-t border-s-line pt-3">
+          <TaskTree topicId={topic.id} tasks={all} mode="board" onChanged={onChanged} />
         </div>
       ) : (
         <p className="text-[11px] text-s-faint">

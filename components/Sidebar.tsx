@@ -102,7 +102,7 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, checking } = useSession();
-  const { hidden } = useVisibility();
+  const { hidden, ready } = useVisibility();
 
   // المجموعة التي تخصّ الصفحة الحالية تُفتح وحدها
   const slug = pathname.startsWith("/lab/") ? pathname.slice(5) : "";
@@ -157,6 +157,15 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
               الرئيسية
             </NavLink>
 
+            {!ready ? (
+              /* هيكلٌ بقدر الأدوات تقريبًا — فلا يقفز ما تحته حين تَرِد */
+              <span aria-hidden className="flex flex-col gap-1">
+                {[0, 1, 2, 3].map((k) => (
+                  <span key={k} className="mx-1 h-9 animate-pulse rounded-xl bg-card" />
+                ))}
+              </span>
+            ) : (
+              <>
             {soloIdeas()
               .filter((i) => !hidden.has(i.slug))
               .map((i) => (
@@ -196,6 +205,8 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
                 </span>
               </button>
             ))}
+              </>
+            )}
           </>
         )}
       </nav>

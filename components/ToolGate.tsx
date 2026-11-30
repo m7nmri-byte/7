@@ -15,9 +15,9 @@ import { btnGhost } from "@/components/styles";
  * لظهر ما لا يُراد ظهوره لحظةً، ولحظةٌ تكفي.
  */
 export function ToolGate({ slug, children }: { slug: string; children: React.ReactNode }) {
-  const { hidden, loading } = useVisibility();
+  const { hidden, ready } = useVisibility();
 
-  if (loading) return null;
+  if (!ready) return null;
 
   if (hidden.has(slug)) {
     return (

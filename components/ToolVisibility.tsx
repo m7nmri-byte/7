@@ -14,7 +14,7 @@ type Row = { slug: string; title: string; summary: string; under?: string };
  * يُفتح بكتابة عنوانه ولا من تطبيقٍ مثبَّت.
  */
 export function ToolVisibility() {
-  const { hidden, loading, error, refresh } = useVisibility();
+  const { hidden, ready, error, refresh } = useVisibility();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -88,7 +88,7 @@ export function ToolVisibility() {
               <input
                 type="checkbox"
                 checked={!off}
-                disabled={busy || loading}
+                disabled={busy || !ready}
                 onChange={() => void toggle(r.slug)}
                 className="size-4 shrink-0 accent-brand"
               />
