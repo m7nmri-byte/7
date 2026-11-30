@@ -16,6 +16,16 @@ export function LockCard({
   const has = Boolean(settings?.lock_hash && settings?.lock_salt);
   const span = Number(settings?.lock_minutes) || 0;
 
+  /**
+   * جاهزيّة الجدول تُكشف قبل أن يُضغط زرّ.
+   *
+   * الصفّ يأتي بما في الجدول من أعمدة، فإن لم يكن فيه
+   * lock_minutes فالأعمدة لم تُضف بعد. وإظهار ذلك قبل الضغط
+   * أصدق من تركه يكتب كلمةً ويضغط ثمّ يقرأ عطبًا لا يدري ما
+   * يصنع به.
+   */
+  const ready = settings === null || "lock_minutes" in settings;
+
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [pass, setPass] = useState("");
@@ -69,6 +79,14 @@ export function LockCard({
       setNote(has ? "بُدّلت الكلمة" : "أُقفل الدفتر");
       window.setTimeout(() => setNote(null), 2600);
       onChanged();
+    } catch (e) {
+      /** العطب يُقرأ حيث وقع، لا في شريطٍ في أعلى الصفحة وحده */
+      const msg = e instanceof Error ? e.message : "تعذّر الحفظ";
+      setError(
+        msg.includes("schema cache") || msg.includes("lock_hash")
+          ? "القفل لم يُهيَّأ في قاعدة البيانات — شغّل sql/yawmiyati-lock.sql ثمّ حدّث الصفحة"
+          : msg,
+      );
     } finally {
       setBusy(false);
     }
@@ -132,7 +150,21 @@ export function LockCard({
         </div>
       )}
 
-      {!open ? (
+      {!ready ? (
+        <div className="flex flex-col gap-2 border-t border-y-line pt-3">
+          <p className="rounded-xl bg-y-warn/10 p-3 text-[11px] leading-relaxed text-y-warn">
+            القفل لم يُهيَّأ في قاعدة البيانات بعد. في محرّر SQL في Supabase شغّل
+            <span className="mark"> sql/yawmiyati-lock.sql </span>— ثلاثة أعمدة على
+            جدولٍ قائم — ثمّ حدّث هذه الصفحة.
+          </p>
+          <p className="text-[10px] leading-relaxed text-y-faint">
+            وإن كنت قد شغّلته ولم يتغيّر شيء، فالسبب أنّ الوسيط يُخبّئ شكل
+            الجداول. شغّل
+            <span className="mark"> notify pgrst, &apos;reload schema&apos;; </span>
+            وحده، وهو في آخر الملف نفسه.
+          </p>
+        </div>
+      ) : !open ? (
         <div className="flex flex-wrap gap-2 border-t border-y-line pt-3">
           <button onClick={() => setOpen(true)} className={has ? yGhost : yPrimary}>
             {has ? "بدّل الكلمة أو ارفع القفل" : "أقفل الدفتر بكلمة"}

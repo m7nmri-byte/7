@@ -18,3 +18,11 @@ alter table public.yom_settings
 
 -- ولفكّ القفل إن نُسيت الكلمة، شغّل هذا السطر وحده:
 --   update public.yom_settings set lock_hash = null, lock_salt = null;
+
+-- ------------------------------------------------------------
+--  PostgREST — وهو الذي يكلّمه المتصفّح — يُخبّئ شكل الجداول،
+--  فلا يرى عمودًا أُضيف حتى يُعاد تحميله. ولولا هذا السطر لظلّ
+--  يقول «Could not find the column … in the schema cache» وإن
+--  كان العمود قد أُنشئ فعلًا.
+-- ------------------------------------------------------------
+notify pgrst, 'reload schema';
