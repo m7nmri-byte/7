@@ -1,0 +1,229 @@
+import type { Expense, Item, Sale, SaleLine, Settings, Stock } from "./types";
+
+/* ===================== عرض ===================== */
+
+const nf = new Intl.NumberFormat("ar-SA", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+let symbol = "ر.س";
+
+export function setCurrency(next: string | null | undefined) {
+  const clean = (next ?? "").trim();
+  if (clean) symbol = clean;
+}
+
+export const money = (n: number | null | undefined) =>
+  `${nf.format(Number(n) || 0)} ${symbol}`;
+
+export const qtyText = (n: number | null | undefined) => nf.format(Number(n) || 0);
+
+const dateFmt = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+export const fmtDate = (iso: string | null) =>
+  iso ? dateFmt.format(new Date(iso + (iso.length === 10 ? "T12:00:00" : ""))) : "—";
+
+export const today = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/* ===================== تكلفة الشراء ===================== */
+
+/**
+ * توزيع الشحن على بنود فاتورة الشراء.
+ *
+ * بنسبة قيمة كل بند لا بعدده: شحنةٌ فيها قطعةٌ بألف وعشرُ قطعٍ بعشرة
+ * ليس نصيبها من الشحن متساويًا. والقسمة بالعدد تُثقل الرخيص وتُخفّف
+ * الغالي، فتكذب تكلفةُ الاثنين.
+ *
+ * والباقي بعد التقريب يُضاف إلى آخر بند، فلا يضيع قرشٌ من الشحن.
+ */
+export function spreadExtra(
+  lines: { qty: number; unit_cost: number }[],
+  extra: number,
+): number[] {
+  const total = Number(extra) || 0;
+  if (total <= 0 || lines.length === 0) return lines.map(() => 0);
+
+  const values = lines.map((l) => (Number(l.qty) || 0) * (Number(l.unit_cost) || 0));
+  const sum = values.reduce((a, b) => a + b, 0);
+
+  /** فاتورةٌ قيمتها صفر — يُقسَم الشحن بالتساوي، فلا قسمة على صفر */
+  if (sum <= 0) {
+    const each = Math.round((total / lines.length) * 100) / 100;
+    return lines.map((_, i) =>
+      i === lines.length - 1 ? Math.round((total - each * (lines.length - 1)) * 100) / 100 : each,
+    );
+  }
+
+  const shares = values.map((v) => Math.round((total * (v / sum)) * 100) / 100);
+  const spread = shares.reduce((a, b) => a + b, 0);
+  shares[shares.length - 1] = Math.round((shares[shares.length - 1] + (total - spread)) * 100) / 100;
+  return shares;
+}
+
+/** تكلفة الوحدة بعد نصيبها من الشحن */
+export const landedCost = (qty: number, unitCost: number, extraShare: number) => {
+  const q = Number(qty) || 0;
+  if (q === 0) return Number(unitCost) || 0;
+  return (Number(unitCost) || 0) + (Number(extraShare) || 0) / q;
+};
+
+/* ===================== ربح البيعة ===================== */
+
+export type SaleTotals = {
+  /** مجموع البنود قبل الخصم */
+  subtotal: number;
+  discount: number;
+  total: number;
+  /** تكلفة البضاعة المباعة — من التكلفة المجمَّدة لا الحالية */
+  cost: number;
+  /** الربح الإجمالي: الإيراد ناقص تكلفة البضاعة */
+  profit: number;
+  /** نسبة الربح من البيع */
+  margin: number | null;
+  /** الضريبة المحتواة في الإجمالي */
+  tax: number;
+};
+
+/**
+ * حساب بيعة واحدة.
+ *
+ * الخصم يُطرح من الإيراد لا من التكلفة، فهو تنازلٌ من ربحك لا من
+ * ثمن ما اشتريت.
+ *
+ * والضريبة محتواة في السعر كما يُعرض في السعودية، فتُستخرج من
+ * الإجمالي ولا تُضاف فوقه — وإضافتها تحسبها مرّتين.
+ */
+export function saleTotals(
+  lines: { qty: number; unit_price: number; unit_cost: number }[],
+  discount: number,
+  taxPercent: number,
+): SaleTotals {
+  const subtotal = lines.reduce(
+    (s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0),
+    0,
+  );
+  const cost = lines.reduce(
+    (s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_cost) || 0),
+    0,
+  );
+  const cut = Math.max(0, Math.min(Number(discount) || 0, subtotal));
+  const total = subtotal - cut;
+  const profit = total - cost;
+  const rate = Number(taxPercent) || 0;
+
+  return {
+    subtotal,
+    discount: cut,
+    total,
+    cost,
+    profit,
+    margin: total > 0 ? (profit / total) * 100 : null,
+    tax: rate > 0 ? total * (rate / (100 + rate)) : 0,
+  };
+}
+
+/* ===================== تقرير فترة ===================== */
+
+export type PeriodReport = {
+  sales: number;
+  cost: number;
+  grossProfit: number;
+  expenses: number;
+  /** الصافي بعد المصروفات */
+  net: number;
+  orders: number;
+  /** متوسّط قيمة البيعة */
+  average: number;
+  margin: number | null;
+};
+
+/**
+ * تقرير فترة.
+ *
+ * الربح الإجمالي والصافي شيئان لا شيء واحد: الأوّل يطرح تكلفة
+ * البضاعة وحدها، والثاني يطرح المصروفات بعده. وخلطهما يُخفي أيّ
+ * الجانبين يأكل ربحك — غلاء الشراء أم كثرة المصروف.
+ */
+export function periodReport(
+  sales: Sale[],
+  lines: SaleLine[],
+  expenses: Expense[],
+): PeriodReport {
+  const ids = new Set(sales.map((s) => s.id));
+  const mine = lines.filter((l) => ids.has(l.sale_id));
+
+  const gross = mine.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0);
+  const cut = sales.reduce((s, x) => s + (Number(x.discount) || 0), 0);
+  const revenue = gross - cut;
+  const cost = mine.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.unit_cost) || 0), 0);
+  const spent = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const grossProfit = revenue - cost;
+
+  return {
+    sales: revenue,
+    cost,
+    grossProfit,
+    expenses: spent,
+    net: grossProfit - spent,
+    orders: sales.length,
+    average: sales.length ? revenue / sales.length : 0,
+    margin: revenue > 0 ? (grossProfit / revenue) * 100 : null,
+  };
+}
+
+/* ===================== أرصدة العملاء ===================== */
+
+/**
+ * ما على العميل.
+ *
+ * يُحسب من الفواتير والدفعات، ولا يُخزَّن عمودَ رصيد: العمود يتعفّن
+ * عند أوّل فاتورةٍ تُعدَّل أو دفعةٍ تُحذف، ويبقى يكذب بلا أن يُكتشف.
+ */
+export function customerBalance(
+  customerId: string,
+  sales: Sale[],
+  lines: SaleLine[],
+  payments: { customer_id: string; amount: number }[],
+): number {
+  const mine = sales.filter((s) => s.customer_id === customerId);
+  let owed = 0;
+  for (const s of mine) {
+    const total =
+      lines
+        .filter((l) => l.sale_id === s.id)
+        .reduce((x, l) => x + (Number(l.qty) || 0) * (Number(l.unit_price) || 0), 0) -
+      (Number(s.discount) || 0);
+    owed += total - (Number(s.paid) || 0);
+  }
+  const paid = payments
+    .filter((p) => p.customer_id === customerId)
+    .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  return Math.round((owed - paid) * 100) / 100;
+}
+
+/* ===================== المخزون ===================== */
+
+/** هل الصنف تحت حدّ التنبيه؟ حدّه الخاص إن وُضع، وإلّا الحدّ العام */
+export const isLow = (item: Item, qty: number, settings: Settings | null) => {
+  const limit = item.min_qty > 0 ? item.min_qty : (settings?.low_stock_at ?? 0);
+  return limit > 0 && qty <= limit;
+};
+
+/** قيمة المخزون بالتكلفة — لا بسعر البيع، فالبيع لم يقع بعد */
+export const stockValue = (stock: Stock[]) =>
+  stock.reduce((s, x) => s + Math.max(0, Number(x.qty) || 0) * (Number(x.avg_cost) || 0), 0);
+
+export const byItem = (stock: Stock[]) => {
+  const m = new Map<string, Stock>();
+  for (const s of stock) m.set(s.item_id, s);
+  return m;
+};

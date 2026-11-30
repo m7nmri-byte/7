@@ -74,6 +74,22 @@ export const groups: Group[] = [
 
 export const ideas: Idea[] = [
   {
+    slug: "tijarati",
+    appBg: "#f4f6f8",
+    orientation: "any",
+    title: "تجارتي",
+    summary: "المخزون والتكلفة والمبيعات والعملاء والمصروفات.",
+    tags: ["تجارة", "مخزون"],
+    started: "2026-11",
+    icon: {
+      bg: "#2d4a7c",
+      fg: "#ffffff",
+      // صندوق مفتوح — المخزون أصل النظام
+      path: "M3.5 8.2 12 4l8.5 4.2v7.6L12 20l-8.5-4.2zM3.5 8.2 12 12.4l8.5-4.2M12 12.4V20",
+      stroke: 1.7,
+    },
+  },
+  {
     slug: "jam",
     appBg: "#f6f6f3",
     orientation: "any",
@@ -186,6 +202,7 @@ export const ideas: Idea[] = [
 ];
 
 export const views: Record<string, ComponentType> = {
+  tijarati: dynamic(() => import("./tijarati/view")),
   jam: dynamic(() => import("./jam/view")),
   nashat: dynamic(() => import("./nashat/view")),
   matam: dynamic(() => import("./matam-bench/view")),

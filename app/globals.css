@@ -10,6 +10,25 @@
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
 
+  --color-t-bg: var(--t-bg);
+  --color-t-surface: var(--t-surface);
+  --color-t-raised: var(--t-raised);
+  --color-t-line: var(--t-line);
+  --color-t-text: var(--t-text);
+  --color-t-dim: var(--t-dim);
+  --color-t-faint: var(--t-faint);
+  --color-t-brand: var(--t-brand);
+  --color-t-brand-deep: var(--t-brand-deep);
+  --color-t-brand-soft: var(--t-brand-soft);
+  --color-t-accent: var(--t-accent);
+  --color-t-ok: var(--t-ok);
+  --color-t-warn: var(--t-warn);
+  --color-t-info: var(--t-info);
+  --color-t-danger: var(--t-danger);
+  --shadow-t-sm: var(--t-shadow-sm);
+  --shadow-t: var(--t-shadow);
+  --shadow-t-md: var(--t-shadow-md);
+
   --color-j-bg: var(--j-bg);
   --color-j-surface: var(--j-surface);
   --color-j-raised: var(--j-raised);
@@ -283,5 +302,49 @@ body {
 [data-jam] input,
 [data-jam] textarea,
 [data-jam] select {
+  color-scheme: light;
+}
+
+/* ======================================================================
+   تجارتي — هوية مستقلة: دفترُ حساب. ورقٌ بارد وحبرٌ نيليّ.
+   نظام أرقامٍ يُقرأ في جداول طويلة، فالبرودة تريح العين من الدفء
+   الذي يُتعب على الشاشة ساعات. والربح والخسارة لونان دلاليّان لا
+   زينة: الأخضر والأحمر هنا معلومة، فلا يُستعملان لغيرها.
+   ====================================================================== */
+[data-tij] {
+  --t-bg: #f4f6f8;
+  --t-surface: #ffffff;
+  --t-raised: #eaeef2;
+  --t-line: #dde3ea;
+  --t-text: #141922;
+  --t-dim: #5a6472;
+  --t-faint: #8e97a4;
+
+  --t-brand: #2d4a7c;
+  --t-brand-deep: #1f3558;
+  --t-brand-soft: #eaeff7;
+  --t-accent: #8a6a2f;
+  --t-ok: #1f7a52;
+  --t-warn: #a8761a;
+  --t-info: #2d6ea8;
+  --t-danger: #b03a3a;
+
+  --t-shadow-sm: 0 1px 2px rgba(20, 25, 34, 0.05);
+  --t-shadow: 0 4px 14px -4px rgba(20, 25, 34, 0.1);
+  --t-shadow-md: 0 10px 30px -8px rgba(20, 25, 34, 0.18);
+
+  background-color: var(--t-bg);
+  color: var(--t-text);
+  font-family: var(--font-sans);
+  color-scheme: light;
+}
+
+[data-tij] ::selection {
+  background-color: color-mix(in oklab, var(--t-brand) 24%, transparent);
+}
+
+[data-tij] input,
+[data-tij] textarea,
+[data-tij] select {
   color-scheme: light;
 }
