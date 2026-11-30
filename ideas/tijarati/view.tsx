@@ -94,7 +94,11 @@ export default function TijaratiView() {
         />
       }
     >
-      <PageHead title={item.title} subtitle={item.subtitle} />
+      {/* الرئيسة تحمل اسم النشاط، فلا يتكرّر العنوان في الترويسة وتحتها */}
+      <PageHead
+        title={section === "home" ? settings.data?.business_name || "تجارتي" : item.title}
+        subtitle={item.subtitle}
+      />
       <FailureBar />
 
       <Body>
