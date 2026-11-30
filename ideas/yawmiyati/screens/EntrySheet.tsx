@@ -146,6 +146,7 @@ export function EntrySheet({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="عنوان، إن شئت"
+              spellCheck={false}
               className={`${yField} flex-1`}
             />
             <input
@@ -161,6 +162,7 @@ export function EntrySheet({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={14}
+            spellCheck={false}
             className={`${yField} y-write resize-y text-[15px]`}
           />
 

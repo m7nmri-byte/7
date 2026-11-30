@@ -185,6 +185,7 @@ export function Write({
               value={form.title}
               onChange={(e) => set({ title: e.target.value })}
               placeholder="عنوان، إن شئت"
+              spellCheck={false}
               className="y-write border-0 bg-transparent px-0 text-lg font-bold text-y-text outline-none placeholder:text-y-faint/50"
             />
           ) : (
@@ -202,6 +203,7 @@ export function Write({
             onChange={(e) => set({ body: e.target.value })}
             onKeyDown={onKey}
             placeholder={opener}
+            spellCheck={false}
             className="y-write min-h-80 w-full resize-none border-0 bg-transparent px-0 text-[15px] text-y-text outline-none placeholder:text-y-faint/50"
           />
 

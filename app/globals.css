@@ -105,6 +105,22 @@
   --color-r-warn: var(--r-warn);
   --color-r-info: var(--r-info);
   --color-r-danger: var(--r-danger);
+
+  --color-s-bg: var(--s-bg);
+  --color-s-surface: var(--s-surface);
+  --color-s-raised: var(--s-raised);
+  --color-s-line: var(--s-line);
+  --color-s-text: var(--s-text);
+  --color-s-dim: var(--s-dim);
+  --color-s-faint: var(--s-faint);
+  --color-s-brand: var(--s-brand);
+  --color-s-brand-deep: var(--s-brand-deep);
+  --color-s-brand-soft: var(--s-brand-soft);
+  --color-s-accent: var(--s-accent);
+  --color-s-ok: var(--s-ok);
+  --color-s-warn: var(--s-warn);
+  --color-s-danger: var(--s-danger);
+  --shadow-s-sm: var(--s-shadow-sm);
   --shadow-r-sm: var(--r-shadow-sm);
   --shadow-r: var(--r-shadow);
 
@@ -509,4 +525,63 @@ body {
 [data-mor] textarea,
 [data-mor] select {
   color-scheme: light;
+}
+
+
+/* ======================================================================
+   مسارات — هوية مستقلة: كرّاسُ موضوعات.
+   يومياتي يحفظ في اليوم فمظهره ليل، وهذا يحفظ في الموضوع فمظهره
+   نهار: ورقٌ رماديّ بارد ومدادٌ نبيذيّ عميق. والاثنان أخوان في
+   الروح مفترقان في الصورة، فلا يُظنّ أحدهما الآخر.
+   ====================================================================== */
+[data-msr] {
+  --s-bg: #f3f2f5;
+  --s-surface: #ffffff;
+  --s-raised: #eae8ee;
+  --s-line: #dedbe4;
+  --s-text: #1e1b23;
+  --s-dim: #5f5968;
+  --s-faint: #928c9a;
+
+  --s-brand: #7a2f45;
+  --s-brand-deep: #581f31;
+  --s-brand-soft: #f4e7ea;
+  --s-accent: #a8742f;
+  --s-ok: #2f7d52;
+  --s-warn: #a8761a;
+  --s-danger: #b03a3a;
+
+  --s-shadow-sm: 0 1px 2px rgba(30, 27, 35, 0.05);
+
+  /* خطّ القراءة — يختاره صاحب الكرّاس من الإعدادات */
+  --s-read: var(--font-sans);
+
+  background-color: var(--s-bg);
+  color: var(--s-text);
+  font-family: var(--font-sans);
+  color-scheme: light;
+}
+
+[data-msr][data-read="amiri"]   { --s-read: var(--font-amiri), serif; }
+[data-msr][data-read="naskh"]   { --s-read: var(--font-naskh), "Noto Naskh Arabic", serif; }
+[data-msr][data-read="plex"]    { --s-read: var(--font-plex), sans-serif; }
+[data-msr][data-read="tajawal"] { --s-read: var(--font-tajawal), sans-serif; }
+[data-msr][data-read="readex"]  { --s-read: var(--font-readex), sans-serif; }
+
+[data-msr] ::selection {
+  background-color: color-mix(in oklab, var(--s-brand) 20%, transparent);
+}
+
+[data-msr] input,
+[data-msr] textarea,
+[data-msr] select {
+  color-scheme: light;
+}
+
+/* سطحُ الكتابة في مسارات — وهو هنا يُحاذى من اليمين لا من الوسط:
+   الكتابة في موضوعٍ تطول وتتفرّع، والسطر الموسَّط يُتعب تتبّعه */
+.s-write {
+  font-family: var(--s-read);
+  line-height: 2.05;
+  letter-spacing: 0.01em;
 }
