@@ -92,7 +92,7 @@ export function SettingsScreen({
               className={mField}
               value={draft.currency ?? ""}
               onChange={(e) => set({ currency: e.target.value })}
-              placeholder="ر.س"
+              placeholder="⃁"
             />
           </label>
           <label className="flex flex-col gap-1.5">

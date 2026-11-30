@@ -1,7 +1,14 @@
+/**
+ * رمز الريال السعوديّ ‎U+20C1‎ — الرمز الرسميّ الذي حلّ محلّ
+ * كتابته حروفًا (ر.س). يُكتب هروبًا لا محرفًا خامًا، فهو حديثٌ
+ * قد لا ترسمه خطوط المحرّرات فيظهر في المصدر مربّعًا مبهمًا.
+ */
+const SAR = "\u20C1";
+
 const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 });
 
 /**
- * المبلغ ثمّ الرمز — «2,750 ر.س» تُقرأ من اليمين فالرقم أوّلًا.
+ * المبلغ ثمّ الرمز — «2,750 ⃁» تُقرأ من اليمين فالرقم أوّلًا.
  *
  * المبالغ تُعرض داخل عنصرٍ صنفه mark، وmark يفرض direction:ltr
  * لتبقى الأرقام والتواريخ على صورتها. لكنّ ذلك يقلب القراءة:
@@ -11,7 +18,7 @@ const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", { maximumFractionDigits: 2 }
  * داخل mark وخارجه على السواء.
  */
 export const money = (n: number | null | undefined) =>
-  `\u2067${nf.format(Number(n) || 0)} ر.س\u2069`;
+  `\u2067${nf.format(Number(n) || 0)} ${SAR}\u2069`;
 
 /**
  * مبلغٌ بإشارته. الإشارة من المُنسِّق لا من تجميع نصوص، فتخرج
@@ -24,7 +31,7 @@ const nfSigned = new Intl.NumberFormat("ar-SA-u-nu-latn", {
 });
 
 export const signedMoney = (n: number | null | undefined) =>
-  `\u2067${nfSigned.format(Number(n) || 0)} ر.س\u2069`;
+  `\u2067${nfSigned.format(Number(n) || 0)} ${SAR}\u2069`;
 
 export const num = (n: number | null | undefined) => nf.format(Number(n) || 0);
 

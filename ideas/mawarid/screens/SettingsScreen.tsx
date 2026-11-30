@@ -26,14 +26,14 @@ export function SettingsScreen({
   onChanged: () => void;
 }) {
   const [name, setName] = useState(settings?.owner_name ?? "");
-  const [currency, setCurrency] = useState(settings?.currency ?? "ر.س");
+  const [currency, setCurrency] = useState(settings?.currency ?? "\u20C1");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const commit = async () => {
     setBusy(true);
     try {
-      await saveSettings({ owner_name: name.trim(), currency: currency.trim() || "ر.س" });
+      await saveSettings({ owner_name: name.trim(), currency: currency.trim() || "\u20C1" });
       onChanged();
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2000);
@@ -115,7 +115,7 @@ export function SettingsScreen({
           <input
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
-            placeholder="ر.س"
+            placeholder="⃁"
             className={`${rField} max-w-32`}
           />
           <span className="text-[11px] text-r-faint">تظهر بعد الرقم في كل موضع.</span>

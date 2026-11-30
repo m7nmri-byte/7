@@ -8,7 +8,7 @@ create sequence if not exists public.tij_sale_seq start 1;
 create table if not exists public.tij_settings (
   id              boolean primary key default true,
   business_name   text not null default '',
-  currency        text not null default 'ر.س',
+  currency        text not null default U&'\20C1',
   -- ض.ق.م شاملة في السعر كما يُعرض في السعودية
   tax_percent     numeric not null default 0,
   low_stock_at    int not null default 3,

@@ -83,7 +83,7 @@ create trigger yom_settings_touch before update on public.yom_settings
 create table if not exists public.mor_settings (
   id         boolean primary key default true,
   owner_name text not null default '',
-  currency   text not null default 'ر.س',
+  currency   text not null default U&'\20C1',
   updated_at timestamptz not null default now()
 );
 

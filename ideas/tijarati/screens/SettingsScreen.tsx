@@ -7,7 +7,7 @@ import { tField, tPrimary } from "../ui";
 
 const EMPTY: Settings = {
   business_name: "",
-  currency: "ر.س",
+  currency: "\u20C1",
   tax_percent: 0,
   low_stock_at: 3,
 };
@@ -61,7 +61,7 @@ export function SettingsScreen({
               className={tField}
               value={row.currency}
               onChange={(e) => set({ currency: e.target.value })}
-              placeholder="ر.س"
+              placeholder="⃁"
             />
           </label>
 

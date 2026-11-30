@@ -14,7 +14,14 @@ const nf = new Intl.NumberFormat("ar-SA-u-nu-latn", {
   maximumFractionDigits: 2,
 });
 
-let symbol = "ر.س";
+/**
+ * رمز الريال السعوديّ ‎U+20C1‎ — الرمز الرسميّ الذي حلّ محلّ
+ * كتابته حروفًا (ر.س). يُكتب هروبًا لا محرفًا خامًا، فهو حديثٌ
+ * قد لا ترسمه خطوط المحرّرات فيظهر في المصدر مربّعًا مبهمًا.
+ */
+const SAR = "\u20C1";
+
+let symbol = SAR;
 
 export function setCurrency(next: string | null | undefined) {
   const clean = (next ?? "").trim();
@@ -22,7 +29,7 @@ export function setCurrency(next: string | null | undefined) {
 }
 
 /**
- * المبلغ ثمّ الرمز — «2,750 ر.س» تُقرأ من اليمين فالرقم أوّلًا.
+ * المبلغ ثمّ الرمز — «2,750 ⃁» تُقرأ من اليمين فالرقم أوّلًا.
  *
  * المبالغ تُعرض داخل عنصرٍ صنفه mark، وmark يفرض direction:ltr
  * لتبقى الأرقام والتواريخ على صورتها. لكنّ ذلك يقلب القراءة:
