@@ -12,7 +12,7 @@ create table if not exists public.yom_settings (
   -- هدف الكلمات في اليوم؛ صفرٌ يعني: لا هدف ولا محاسبة
   daily_goal  int not null default 0,
   -- خطّ القراءة: sans أو naskh
-  read_font   text not null default 'sans',
+  read_font   text not null default 'amiri',
   updated_at  timestamptz not null default now()
 );
 

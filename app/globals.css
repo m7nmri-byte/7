@@ -420,8 +420,29 @@ body {
   color-scheme: dark;
 }
 
+/**
+ * خطّ القراءة: اختيارُ صاحب الدفتر، لا فرضٌ منّي.
+ * الذوق في الخطّ لا يُحزَر، فهذه خمسةٌ بينها فرقٌ حقيقيّ:
+ * نسخٌ كتابيّ، ونسخٌ معاصر، وثلاثةٌ حديثة متفاوتة الاتّساع.
+ */
+[data-yom][data-read="amiri"] {
+  --y-read: var(--font-amiri), serif;
+}
+
 [data-yom][data-read="naskh"] {
-  --y-read: "Noto Naskh Arabic", "Traditional Arabic", "Al Bayan", Amiri, serif;
+  --y-read: var(--font-naskh), "Noto Naskh Arabic", serif;
+}
+
+[data-yom][data-read="plex"] {
+  --y-read: var(--font-plex), sans-serif;
+}
+
+[data-yom][data-read="tajawal"] {
+  --y-read: var(--font-tajawal), sans-serif;
+}
+
+[data-yom][data-read="readex"] {
+  --y-read: var(--font-readex), sans-serif;
 }
 
 [data-yom] ::selection {
@@ -434,11 +455,16 @@ body {
   color-scheme: dark;
 }
 
-/* سطحُ الكتابة: لا إطار ولا ظلّ — ورقةٌ لا حقلُ إدخال */
+/**
+ * سطحُ الكتابة: لا إطار ولا ظلّ — ورقةٌ لا حقلُ إدخال.
+ * والنصّ موسَّط دائمًا: اختيارُ صاحب الدفتر، وهو يجعل الصفحة
+ * تُقرأ كصفحةٍ لا كحقلٍ في استمارة.
+ */
 .y-write {
   font-family: var(--y-read);
   line-height: 2.1;
   letter-spacing: 0.01em;
+  text-align: center;
 }
 
 

@@ -6,9 +6,47 @@ import { saveSettings } from "../db";
 import { MOODS, fmtDay, fmtTime, num, today, words } from "../format";
 import { Card, yField, yGhost, yOption, yPrimary } from "../ui";
 
+/**
+ * خطوط القراءة. الذوق لا يُحزَر، فالاختيار لصاحب الدفتر —
+ * وكلٌّ يُعرض بخطّه نفسه، إذ لا يُعرف الخطّ من اسمه.
+ */
 const FONTS = [
-  { v: "sans", label: "حديث", hint: "خطّ الواجهة — واضحٌ على الشاشة" },
-  { v: "naskh", label: "نسخ", hint: "خطّ كتابٍ — أهدأ للقراءة الطويلة" },
+  {
+    v: "amiri",
+    label: "أميري",
+    hint: "نسخٌ كتابيّ — كصفحةٍ من كتاب",
+    css: "var(--font-amiri), serif",
+  },
+  {
+    v: "naskh",
+    label: "نسخ",
+    hint: "نسخٌ معاصر — واضحٌ ومتّزن",
+    css: 'var(--font-naskh), "Noto Naskh Arabic", serif',
+  },
+  {
+    v: "plex",
+    label: "بلكس",
+    hint: "حديثٌ مرتّب — حوافّ هادئة",
+    css: "var(--font-plex), sans-serif",
+  },
+  {
+    v: "tajawal",
+    label: "تجوال",
+    hint: "حديثٌ بسيط — خفيفٌ على العين",
+    css: "var(--font-tajawal), sans-serif",
+  },
+  {
+    v: "readex",
+    label: "ريدكس",
+    hint: "حديثٌ واسع — مسافاتٌ مريحة",
+    css: "var(--font-readex), sans-serif",
+  },
+  {
+    v: "sans",
+    label: "خطّ النظام",
+    hint: "ما يستعمله جهازك — بلا تنزيل",
+    css: "var(--font-sans)",
+  },
 ];
 
 export function SettingsScreen({
@@ -107,7 +145,7 @@ export function SettingsScreen({
 
       <Card className="flex flex-col gap-3">
         <h3 className="text-xs font-semibold text-y-dim">خطّ الكتابة والقراءة</h3>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {FONTS.map((f) => (
             <button
               key={f.v}
@@ -115,14 +153,22 @@ export function SettingsScreen({
                 setFont(f.v);
                 void commit({ read_font: f.v });
               }}
-              className={yOption(font === f.v)}
+              className={yOption(font === f.v) + " flex flex-col items-center gap-1 py-3"}
             >
-              {f.label}
+              <span className="text-lg" style={{ fontFamily: f.css }}>
+                بسم الله الرحمن الرحيم
+              </span>
+              <span className="text-[11px] opacity-70">{f.label}</span>
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-y-faint">{FONTS.find((f) => f.v === font)?.hint}</p>
-        <p className="y-write rounded-xl bg-y-raised p-4 text-[15px] leading-loose text-y-dim">
+        <p className="text-center text-[11px] text-y-faint">
+          {FONTS.find((f) => f.v === font)?.hint}
+        </p>
+        <p
+          className="y-write rounded-xl bg-y-raised p-5 text-[15px] leading-loose text-y-dim"
+          style={{ fontFamily: FONTS.find((f) => f.v === font)?.css }}
+        >
           وكان في الليل متّسعٌ لما لم يتّسع له النهار، فكتبتُ ما لم أقله لأحد.
         </p>
       </Card>

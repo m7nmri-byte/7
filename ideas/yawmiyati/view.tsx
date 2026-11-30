@@ -47,7 +47,7 @@ export default function YawmiyatiView() {
   const coreError = settings.error ?? entries.error;
 
   return (
-    <Shell readFont={settings.data?.read_font ?? "sans"}>
+    <Shell readFont={settings.data?.read_font ?? "amiri"}>
       <TopBar section={section} onGo={setSection} writerName={settings.data?.writer_name ?? ""} />
       <FailureBar />
 
