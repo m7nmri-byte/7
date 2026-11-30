@@ -74,6 +74,20 @@
   --color-m-info: var(--m-info);
   --color-m-danger: var(--m-danger);
 
+  --color-y-bg: var(--y-bg);
+  --color-y-surface: var(--y-surface);
+  --color-y-raised: var(--y-raised);
+  --color-y-line: var(--y-line);
+  --color-y-text: var(--y-text);
+  --color-y-dim: var(--y-dim);
+  --color-y-faint: var(--y-faint);
+  --color-y-accent: var(--y-accent);
+  --color-y-accent-soft: var(--y-accent-soft);
+  --color-y-ok: var(--y-ok);
+  --color-y-warn: var(--y-warn);
+  --color-y-info: var(--y-info);
+  --color-y-danger: var(--y-danger);
+
   --font-sans: var(--ui-font);
   --font-mark: var(--font-inter), system-ui, sans-serif;
 }
@@ -347,4 +361,58 @@ body {
 [data-tij] textarea,
 [data-tij] select {
   color-scheme: light;
+}
+
+
+/* ======================================================================
+   يومياتي — هوية مستقلة: دفترٌ تحت مصباح.
+   المظهر داكن لأنّ الكتابة الشخصية تكثر ليلًا، والبياض الساطع في
+   العتمة يُتعب ويقطع الخاطر. والنصّ أبيضُ دافئ لا ناصع، واللون
+   الوحيد ضوءُ مصباحٍ كهرماني: لا يُستعمل زينةً، بل يدلّ على ما
+   كُتب وما هو اليوم.
+   ====================================================================== */
+[data-yom] {
+  --y-bg: #0e0f13;
+  --y-surface: #16181e;
+  --y-raised: #1e212a;
+  --y-line: #282c37;
+  --y-text: #e9e6e0;
+  --y-dim: #9b9aa6;
+  --y-faint: #6b6b78;
+
+  --y-accent: #d9a441;
+  --y-accent-soft: #2a2317;
+  --y-ok: #58b08a;
+  --y-warn: #d9a441;
+  --y-info: #6f9ed9;
+  --y-danger: #d4716e;
+
+  /* خطّ القراءة — يختاره صاحب الدفتر من الإعدادات */
+  --y-read: var(--font-sans);
+
+  background-color: var(--y-bg);
+  color: var(--y-text);
+  font-family: var(--font-sans);
+  color-scheme: dark;
+}
+
+[data-yom][data-read="naskh"] {
+  --y-read: "Noto Naskh Arabic", "Traditional Arabic", "Al Bayan", Amiri, serif;
+}
+
+[data-yom] ::selection {
+  background-color: color-mix(in oklab, var(--y-accent) 30%, transparent);
+}
+
+[data-yom] input,
+[data-yom] textarea,
+[data-yom] select {
+  color-scheme: dark;
+}
+
+/* سطحُ الكتابة: لا إطار ولا ظلّ — ورقةٌ لا حقلُ إدخال */
+.y-write {
+  font-family: var(--y-read);
+  line-height: 2.1;
+  letter-spacing: 0.01em;
 }

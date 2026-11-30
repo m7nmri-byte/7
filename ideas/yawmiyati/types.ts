@@ -1,0 +1,19 @@
+export type Settings = {
+  writer_name: string;
+  /** هدف الكلمات في اليوم؛ صفرٌ يعني لا هدف */
+  daily_goal: number;
+  read_font: string;
+};
+
+export type Entry = {
+  id: string;
+  /** اليوم الذي تنتمي إليه الكتابة — YYYY-MM-DD */
+  entry_date: string;
+  title: string | null;
+  body: string;
+  /** ١..٥، وnull يعني لم يُذكر */
+  mood: number | null;
+  is_pinned: boolean;
+  created_at: string;
+  updated_at: string;
+};

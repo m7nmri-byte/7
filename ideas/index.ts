@@ -74,6 +74,22 @@ export const groups: Group[] = [
 
 export const ideas: Idea[] = [
   {
+    slug: "yawmiyati",
+    appBg: "#0e0f13",
+    orientation: "any",
+    title: "يومياتي",
+    summary: "اكتب كما يأتيك، ويُحفظ في يومه، وتجده في تقويمه.",
+    tags: ["كتابة", "يوميات"],
+    started: "2026-11",
+    icon: {
+      bg: "#16181e",
+      fg: "#d9a441",
+      // دفترٌ بعلامةٍ بين صفحاته
+      path: "M6.2 3.6h11a1 1 0 0 1 1 1v15.2a1 1 0 0 1-1 1h-11a2 2 0 0 1-2-2V5.6a2 2 0 0 1 2-2ZM4.2 17.4h13M9.6 3.6v6.2l2.1-1.4 2.1 1.4V3.6",
+      stroke: 1.7,
+    },
+  },
+  {
     slug: "tijarati",
     appBg: "#f4f6f8",
     orientation: "any",
@@ -202,6 +218,7 @@ export const ideas: Idea[] = [
 ];
 
 export const views: Record<string, ComponentType> = {
+  yawmiyati: dynamic(() => import("./yawmiyati/view")),
   tijarati: dynamic(() => import("./tijarati/view")),
   jam: dynamic(() => import("./jam/view")),
   nashat: dynamic(() => import("./nashat/view")),
