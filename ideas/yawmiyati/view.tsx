@@ -13,7 +13,7 @@ import { Trace } from "./screens/Trace";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { EntrySheet } from "./screens/EntrySheet";
 import { LockScreen } from "./LockScreen";
-import { extend, isOpen, openServerSnapshot, openSnapshot, shut, subscribeOpen } from "./lock";
+import { extend, isOpen, openServerSnapshot, openSnapshot, seal, shut, subscribeOpen } from "./lock";
 
 export default function YawmiyatiView() {
   const [section, setSection] = useState<SectionKey>("write");
@@ -52,6 +52,14 @@ export default function YawmiyatiView() {
    * الذاكرة وحدها لانفتح الدفتر بمجرّد تحديث الصفحة.
    */
   const openStamp = useSyncExternalStore(subscribeOpen, openSnapshot, openServerSnapshot);
+
+  /**
+   * الخروج من الدفتر يختمه.
+   *
+   * التنقّل بين أدوات الموقع لا يُعيد تحميل الصفحة، فلولا هذا
+   * لبقي الدفتر مفتوحًا في الذاكرة ورجع إليه صاحبه بلا سؤال.
+   */
+  useEffect(() => seal, []);
   const hasLock = Boolean(settings.data?.lock_hash && settings.data?.lock_salt);
   const span = Number(settings.data?.lock_minutes) || 0;
   const locked = hasLock && !isOpen(openStamp);

@@ -16,7 +16,6 @@
  * مطّلع.
  */
 
-const KEY = "yom:open-until";
 const ITERATIONS = 150_000;
 
 /* ===================== الاشتقاق ===================== */
@@ -57,25 +56,27 @@ export async function matches(pass: string, saltHex: string, hashHex: string) {
 /* ===================== حالة الفتح ===================== */
 
 /**
- * الفتح يُسجَّل في تخزين الجلسة لا في التخزين الدائم: لسانٌ جديد
- * أو نافذةٌ جديدة تبدأ مقفلة، وهو معنى «عند كل دخول».
+ * الفتح في الذاكرة وحدها — لا في تخزين الجلسة ولا الدائم.
+ *
+ * كان في تخزين الجلسة، وهو يبقى ما بقي اللسان مفتوحًا، فيعبر
+ * تحديثَ الصفحة والتنقّلَ إلى أداةٍ أخرى والعودة. والمقصود أن
+ * يُسأل عند كل دخول، فجُعل في متغيّرٍ يموت بموت الصفحة:
+ *
+ *  · تحديثُ الصفحة  → سياق جديد → مقفل
+ *  · إغلاق اللسان   → مقفل
+ *  · الخروج إلى أداةٍ أخرى → يُختم عند التفكيك، فالعودة مقفلة
+ *  · السكون المدّة المحدّدة → مقفل
  */
+let openUntil = 0;
+
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-const read = (): string => {
-  if (typeof window === "undefined") return "";
-  try {
-    return window.sessionStorage.getItem(KEY) ?? "";
-  } catch {
-    return "";
-  }
-};
+/** لقطةٌ ثابتة: رقمٌ واحد يوازنه React بـObject.is بلا دوران */
+export const openSnapshot = (): string => String(openUntil);
 
-export const openSnapshot = (): string => read();
-
-/** الخادم لا يرى تخزين الجلسة — ويبدأ الدفتر مقفلًا دائمًا */
-export const openServerSnapshot = (): string => "";
+/** الخادم لا يفتح شيئًا — ويبدأ الدفتر مقفلًا دائمًا */
+export const openServerSnapshot = (): string => "0";
 
 export function subscribeOpen(onChange: () => void): () => void {
   listeners.add(onChange);
@@ -84,26 +85,23 @@ export function subscribeOpen(onChange: () => void): () => void {
   };
 }
 
-/** يفتح إلى حين: الوقت بالدقائق، وصفرٌ يعني إلى آخر الجلسة */
+/** يفتح إلى حين: الوقت بالدقائق، وصفرٌ يعني ما دامت الصفحة قائمة */
 export function openFor(minutes: number) {
-  if (typeof window === "undefined") return;
-  const until = minutes > 0 ? Date.now() + minutes * 60_000 : Number.MAX_SAFE_INTEGER;
-  try {
-    window.sessionStorage.setItem(KEY, String(until));
-  } catch {
-    /* محظور — يبقى مقفلًا، وهو الأسلم */
-  }
+  openUntil = minutes > 0 ? Date.now() + minutes * 60_000 : Number.MAX_SAFE_INTEGER;
   notify();
 }
 
 export function shut() {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(KEY);
-  } catch {
-    /* لا شيء */
-  }
+  openUntil = 0;
   notify();
+}
+
+/**
+ * خَتمٌ بلا إعلام — يُنادى عند تفكيك الدفتر.
+ * المكوّن في طريقه إلى الزوال، فإعلامه بتغيّرٍ لا طائل تحته.
+ */
+export function seal() {
+  openUntil = 0;
 }
 
 /**
@@ -112,19 +110,13 @@ export function shut() {
  * لأُعيد تصيير الدفتر كلّه بلا فائدة.
  */
 export function extend(minutes: number): "ok" | "expired" {
-  if (typeof window === "undefined" || minutes <= 0) return "ok";
-  const raw = read();
-  if (!raw) return "expired";
-  if (Number(raw) <= Date.now()) return "expired";
-  try {
-    window.sessionStorage.setItem(KEY, String(Date.now() + minutes * 60_000));
-  } catch {
-    /* لا شيء */
-  }
+  if (minutes <= 0) return openUntil > 0 ? "ok" : "expired";
+  if (openUntil <= Date.now()) return "expired";
+  openUntil = Date.now() + minutes * 60_000;
   return "ok";
 }
 
-export const isOpen = (stamp: string) => stamp !== "" && Number(stamp) > Date.now();
+export const isOpen = (stamp: string) => stamp !== "0" && Number(stamp) > Date.now();
 
 /* ===================== مُدد الإقفال ===================== */
 
@@ -134,5 +126,5 @@ export const LOCK_SPANS = [
   { v: 15, label: "ربع ساعة" },
   { v: 30, label: "نصف ساعة" },
   { v: 60, label: "ساعة" },
-  { v: 0, label: "لا يُقفل إلّا بإغلاق اللسان" },
+  { v: 0, label: "لا يُقفل إلّا بالخروج منه" },
 ];
