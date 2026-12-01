@@ -238,7 +238,19 @@ export function SidebarContent({
         )}
       </nav>
 
-      <div className="flex flex-col gap-2 border-t border-edge pt-4">
+      {/**
+       * التذييل في الشريط المطويّ.
+       *
+       * صفُّ أيقونات الخدمات يتباعد على عرض القائمة المبسوطة، فإذا
+       * ضاقت لم يظهر منه إلّا أوّلُه — أيقونةٌ من خمسٍ بلا دلالة.
+       * فيُخفى حتى يُقترب من القائمة، ويبقى في الشريط ما يُفهم
+       * وحده: حرفُ الحساب.
+       */}
+      <div
+        className={`flex flex-col gap-2 border-t border-edge pt-4 transition-opacity ${
+          railed ? "opacity-0 group-hover/rail:opacity-100" : ""
+        }`}
+      >
         {checking ? (
           <span aria-hidden className="mx-1 h-9 animate-pulse rounded-xl bg-card" />
         ) : session ? (
