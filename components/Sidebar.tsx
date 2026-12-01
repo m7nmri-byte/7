@@ -61,7 +61,14 @@ function Mark({ path }: { path: string }) {
  * مفاتيح أجهزة المطعم: تُشغّل الواجهة وتُطفئها داخل المنصّة نفسها.
  * الضغط لا ينقلك إلى صفحة أخرى — يضيف الجهاز بجوار ما يعمل.
  */
-function DeviceToggles({ onNavigate }: { onNavigate: () => void }) {
+function DeviceToggles({
+  onNavigate,
+  lbl,
+}: {
+  onNavigate: () => void;
+  /** صنفُ الاسم — يُخفى في الشريط المطويّ */
+  lbl: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const active = useDevices();
@@ -86,7 +93,7 @@ function DeviceToggles({ onNavigate }: { onNavigate: () => void }) {
                 : "text-muted hover:bg-card hover:text-ink"
             }`}
           >
-            <span className="truncate">{d.label}</span>
+            <span className={lbl}>{d.label}</span>
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full transition-opacity"
@@ -112,6 +119,17 @@ export function SidebarContent({
   const { session, checking } = useSession();
   const { hidden, ready } = useVisibility();
   const pin = usePin();
+
+  /**
+   * أسماء الأدوات في الشريط المطويّ.
+   *
+   * الصفّ أيقونةٌ ثمّ اسم، والشريط يُظهر أوّله — فكان يطلّ من
+   * حافته أوّلُ حرفٍ من كل اسم: شظايا لا تُقرأ ولا تدلّ. فتُخفى
+   * الأسماء ما دام مطويًّا، وتعود حين يُقترب منه.
+   */
+  const lbl = railed
+    ? "truncate opacity-0 transition-opacity duration-150 group-hover/rail:opacity-100"
+    : "truncate";
 
   // المجموعة التي تخصّ الصفحة الحالية تُفتح وحدها
   const slug = pathname.startsWith("/lab/") ? pathname.slice(5) : "";
@@ -159,15 +177,19 @@ export function SidebarContent({
               <span aria-hidden className="text-base leading-none">
                 ›
               </span>
-              رجوع
+              <span className={lbl}>رجوع</span>
             </button>
 
             {/* عنوان قسم لا صفّ تنقّل: بلا أيقونة، ويفصله خطّ عمّا تحته */}
-            <h2 className="mt-3 border-b border-edge px-3 pb-2 text-[11px] font-medium tracking-[0.15em] text-faint">
+            <h2
+              className={`mt-3 border-b border-edge px-3 pb-2 text-[11px] font-medium tracking-[0.15em] text-faint ${
+                railed ? "opacity-0 transition-opacity group-hover/rail:opacity-100" : ""
+              }`}
+            >
               {group.title}
             </h2>
 
-            <DeviceToggles onNavigate={onNavigate} />
+            <DeviceToggles onNavigate={onNavigate} lbl={lbl} />
           </>
         ) : (
           <>
@@ -181,7 +203,7 @@ export function SidebarContent({
                   strokeLinejoin="round"
                 />
               </svg>
-              الرئيسية
+              <span className={lbl}>الرئيسية</span>
             </NavLink>
 
             {!ready ? (
@@ -203,7 +225,7 @@ export function SidebarContent({
                 onNavigate={onNavigate}
               >
                 <Mark path={i.icon.path} />
-                <span className="truncate">{i.title}</span>
+                <span className={lbl}>{i.title}</span>
               </NavLink>
             ))}
 
@@ -225,7 +247,7 @@ export function SidebarContent({
               >
                 <span className="flex items-center gap-2.5">
                   <Mark path={g.icon.path} />
-                  <span className="truncate">{g.title}</span>
+                  <span className={lbl}>{g.title}</span>
                 </span>
                 <span aria-hidden className="text-faint">
                   ‹
