@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SidebarContent } from "@/components/Sidebar";
 import { StandaloneGuard } from "@/components/StandaloneGuard";
 import { useStandalone } from "@/lib/standalone";
+import { useRailed } from "@/lib/rail";
 import { getIdea } from "@/ideas";
 
 function useTitle(): string {
@@ -18,6 +19,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const title = useTitle();
   const standalone = useStandalone();
+  const pathname = usePathname();
+  const railed = useRailed(pathname.startsWith("/lab/"));
 
   // يُمنع تمرير الصفحة خلف الدرج وهو مفتوح
   useEffect(() => {
@@ -46,9 +49,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
-      {/* القائمة الجانبية — ثابتة على الشاشات الكبيرة */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-e border-edge bg-paper lg:block">
-        <SidebarContent onNavigate={close} />
+      {/**
+       * القائمة الجانبية.
+       *
+       * المطويّة تحجز عرضها الرفيع وتبسط نفسها فوق المحتوى عند
+       * الاقتراب منها — لا تدفعه. ولو دفعته لتزحزح ما تقرؤه كلّما
+       * مرّ المؤشّر بحافة الشاشة، وهو أسوأ من ضيق القائمة.
+       */}
+      <aside
+        className={`sticky top-0 hidden h-dvh shrink-0 lg:block ${
+          railed ? "w-14" : "w-64"
+        }`}
+      >
+        <div
+          className={`group/rail absolute inset-y-0 start-0 z-40 h-dvh overflow-hidden border-e border-edge bg-paper transition-[width] duration-200 ease-out ${
+            railed ? "w-14 hover:w-64 hover:shadow-2xl" : "w-64"
+          }`}
+        >
+          <SidebarContent onNavigate={close} railed={railed} />
+        </div>
       </aside>
 
       {/* الدرج — على الجوال */}

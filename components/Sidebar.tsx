@@ -8,6 +8,7 @@ import { useSession } from "@/components/SessionProvider";
 import { ServiceLinks } from "@/components/ServiceLinks";
 import { getIdea, groupIdeas, groups, soloIdeas } from "@/ideas";
 import { useVisibility } from "@/lib/visibility";
+import { setPin, usePin } from "@/lib/rail";
 import { DEVICES, toggleDevice, useDevices } from "@/ideas/matam-bench/devices";
 
 const rowBase =
@@ -98,11 +99,19 @@ function DeviceToggles({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
+export function SidebarContent({
+  onNavigate,
+  railed = false,
+}: {
+  onNavigate: () => void;
+  /** مطويّةٌ الآن — تُعرض أيقوناتٍ حتى يُقترب منها */
+  railed?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, checking } = useSession();
   const { hidden, ready } = useVisibility();
+  const pin = usePin();
 
   // المجموعة التي تخصّ الصفحة الحالية تُفتح وحدها
   const slug = pathname.startsWith("/lab/") ? pathname.slice(5) : "";
@@ -113,14 +122,32 @@ export function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const group = shown ? groups.find((g) => g.slug === shown) : null;
 
   return (
-    <div className="flex h-full flex-col gap-7 overflow-y-auto px-4 py-6">
-      <Link
-        href="/"
-        onClick={onNavigate}
-        className="wordmark px-3 text-sm tracking-[0.4em] text-ink transition-colors hover:text-brand"
-      >
-        M7NMRI
-      </Link>
+    <div className="flex h-full w-64 flex-col gap-7 overflow-y-auto px-4 py-6">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className={`wordmark truncate px-3 text-sm tracking-[0.4em] text-ink transition-opacity hover:text-brand ${
+            railed ? "opacity-0 group-hover/rail:opacity-100" : ""
+          }`}
+        >
+          M7NMRI
+        </Link>
+
+        {/* التثبيت يغلب الحال التلقائيّ — لمن أراد القائمة مبسوطةً دائمًا */}
+        <button
+          onClick={() => setPin(pin === "open" ? "auto" : "open")}
+          title={pin === "open" ? "دعها تنطوي من تلقائها" : "ثبّتها مبسوطة"}
+          aria-label={pin === "open" ? "دعها تنطوي" : "ثبّتها مبسوطة"}
+          className={`hidden shrink-0 rounded-lg p-1.5 transition-colors hover:bg-card lg:block ${
+            pin === "open" ? "text-brand" : "text-faint hover:text-ink"
+          } ${railed ? "opacity-0 group-hover/rail:opacity-100" : ""}`}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <path d="M6 2.5v11M2.5 3.5h11v9h-11z" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
 
       <nav className="flex flex-1 flex-col gap-1">
         {group ? (
