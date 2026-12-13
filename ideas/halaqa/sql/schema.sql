@@ -51,6 +51,13 @@ create table if not exists public.hal_students (
   guardian_name  text,
   guardian_phone text,
   notes          text,
+  -- أين وصل حفظه قبل أن يُسجَّل له يومٌ — عليه يُبنى أوّل اقتراح
+  reached_s      int,
+  reached_a      int,
+  -- كم الحفظ المتقن السابق، وآخر اختبار
+  mastered       text,
+  last_test      text,
+  last_test_on   date,
   is_active      boolean not null default true,
   joined_on      date not null default current_date,
   sort_order     int not null default 0,

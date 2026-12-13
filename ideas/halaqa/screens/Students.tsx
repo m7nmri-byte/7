@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Circle, Day, Student } from "../types";
+import type { Circle, Day, Plan, Student } from "../types";
 import { attendanceRate, lastRecited, num, pct, relDay } from "../format";
 import { fmtRange } from "../quran";
 import { readRange } from "../range";
@@ -12,12 +12,14 @@ export function Students({
   students,
   circles,
   days,
+  plans,
   onOpen,
   onChanged,
 }: {
   students: Student[];
   circles: Circle[];
   days: Day[];
+  plans: Plan[];
   onOpen: (s: Student) => void;
   onChanged: () => void;
 }) {
@@ -132,6 +134,7 @@ export function Students({
       <StudentForm
         draft={draft}
         circles={circles}
+        plans={plans.filter((p) => p.student_id === draft?.id)}
         onChange={setDraft}
         onClose={() => setDraft(null)}
         onSaved={onChanged}

@@ -5,7 +5,7 @@ import type { Day, Plan, Student } from "../types";
 import { ATTENDANCE, ATTENDANCE_TONE, KIND, RATING, RATING_TONE } from "../types";
 import { addPlan, fetchStudentDays } from "../db";
 import { attendanceRate, fmtDay, num, pct, relDay, streak, tally } from "../format";
-import { countAyahs, fmtRange, valid } from "../quran";
+import { countAyahs, fmtRange, fmtSpot, valid } from "../quran";
 import { readRange } from "../range";
 import { Modal } from "../Modal";
 import { Empty, Loading, qField, qGhost, qOption, qPrimary } from "../ui";
@@ -84,6 +84,33 @@ export function StudentSheet({
           </button>
         ))}
       </div>
+
+      {(student.mastered || student.last_test || student.reached_s) && (
+        <div className="flex flex-col gap-1.5 rounded-xl bg-q-raised p-3 text-[11px] leading-relaxed">
+          {student.reached_s && student.reached_a && (
+            <span>
+              <span className="text-q-faint">وصل حفظه </span>
+              {fmtSpot({ s: student.reached_s, a: student.reached_a })}
+              <span className="text-q-faint"> — عند التحاقه</span>
+            </span>
+          )}
+          {student.mastered && (
+            <span>
+              <span className="text-q-faint">الحفظ المتقن </span>
+              {student.mastered}
+            </span>
+          )}
+          {student.last_test && (
+            <span>
+              <span className="text-q-faint">آخر اختبار </span>
+              {student.last_test}
+              {student.last_test_on && (
+                <span className="mark text-q-faint"> · {fmtDay(student.last_test_on)}</span>
+              )}
+            </span>
+          )}
+        </div>
+      )}
 
       {tab === "record" ? (
         days === null ? (

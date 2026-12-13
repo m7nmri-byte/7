@@ -148,6 +148,7 @@ export default function HalaqaView() {
                 students={studentList}
                 circles={circleList}
                 days={dayList}
+                plans={planList}
                 onOpen={(s) => setOpenId(s.id)}
                 onChanged={refresh}
               />
@@ -204,6 +205,7 @@ export default function HalaqaView() {
       <StudentForm
         draft={draft}
         circles={circleList}
+        plans={planList.filter((p) => p.student_id === draft?.id)}
         onChange={setDraft}
         onClose={() => setDraft(null)}
         onSaved={refresh}

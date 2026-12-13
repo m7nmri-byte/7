@@ -34,6 +34,13 @@ export type Student = {
   guardian_name: string | null;
   guardian_phone: string | null;
   notes: string | null;
+  /** أين وصل حفظه قبل أن يُسجَّل له يوم — عليه يُبنى أوّل اقتراح */
+  reached_s: number | null;
+  reached_a: number | null;
+  /** كم الحفظ المتقن السابق — وصفٌ بخطّ المعلّم */
+  mastered: string | null;
+  last_test: string | null;
+  last_test_on: string | null;
   is_active: boolean;
   joined_on: string;
   sort_order: number;

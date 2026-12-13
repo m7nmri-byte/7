@@ -64,7 +64,20 @@ export function rangeValues(
  * يُؤخذ من آخر يومٍ سُجّل فيه مدًى، لا من اليوم السابق مباشرةً —
  * فقد يغيب الطالب أيامًا ثم يعود، ويبقى وقوفُه حيث وقف.
  */
-export function lastStop(days: Day[], studentId: string, track: Track, beforeDay: string): Spot | null {
+export function lastStop(
+  days: Day[],
+  studentId: string,
+  track: Track,
+  beforeDay: string,
+  /**
+   * أين وصل حفظُه قبل أن يدخل النظام.
+   *
+   * مَن التحق وقد حفظ نصف المصحف لا يُقترح عليه أن يبدأ من
+   * الفاتحة. فإذا خلا سجلّه رُجع إلى ما كتبه المعلّم في بياناته،
+   * ثمّ لا يُرجع إليه بعد أوّل يومٍ يُسجَّل — فالسجلّ أصدق.
+   */
+  fallback: Spot | null = null,
+): Spot | null {
   const mine = days
     .filter((d) => d.student_id === studentId && d.day < beforeDay)
     .sort((a, b) => b.day.localeCompare(a.day));
@@ -74,7 +87,7 @@ export function lastStop(days: Day[], studentId: string, track: Track, beforeDay
     if (valid(r.to)) return r.to;
     if (valid(r.from)) return r.from;
   }
-  return null;
+  return valid(fallback) ? fallback : null;
 }
 
 /** البداية المقترحة: ما بعد آخر وقوف، وإلّا أوّل المصحف */

@@ -14,30 +14,23 @@ import {
   RECITES,
 } from "../types";
 import { putDay } from "../db";
-import {
-  addDays,
-  byStudentDay,
-  dayKey,
-  fmtDay,
-  fmtWeekday,
-  isFuture,
-  num,
-  relDay,
-  today,
-} from "../format";
-import { fmtRange, valid } from "../quran";
+import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
+import { endOf, fmtRange, next, valid } from "../quran";
+import type { Spot } from "../quran";
 import type { Range } from "../range";
 import { lastStop, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
 import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
 
 /**
- * التحضير — أوّل ما يُفتح وأكثر ما يُستعمل.
+ * التحضير — أوّل ما يُفتح وأكثر ما يُستعمل، فأقلُّه ظهورًا.
  *
- * صفٌّ لكل طالب: حضورُه بنقرة، ونوعُ درسه بنقرة، وما تلاه من
- * قوائم تُقترح عليه. وما لا يُحتاج إليه لا يُعرض: الغائبُ
- * والمستأذن لا تُفتح لهما حقول التلاوة، فلا تزدحم الشاشة بفراغٍ
- * لا يُملأ.
+ * سطرٌ واحد لكل طالب: اسمُه وحضورُه. فإذا حضر ظهر سطرٌ ثانٍ فيه
+ * ما يُقترح عليه، يُثبَّت بنقرة. وما عدا ذلك — نوعُ الدرس،
+ * والتقدير، والملاحظة، وواجبُ الغد — خلف «تفصيل».
+ *
+ * والمعلّم يُحضّر عشرين طالبًا في دقائق، فكلُّ حقلٍ يُعرض ولا
+ * يُستعمل ضريبةٌ تُدفع عشرين مرّة كل يوم.
  */
 export function Today({
   circle,
@@ -65,8 +58,8 @@ export function Today({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="sticky top-[5.5rem] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-q-line bg-q-surface/95 px-4 py-3 shadow-q-sm backdrop-blur-md">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
         <button onClick={() => setDay(addDays(day, -1))} className={qQuiet} aria-label="اليوم السابق">
           ›
         </button>
@@ -99,15 +92,14 @@ export function Today({
         )}
 
         <span className="ms-auto text-[11px] text-q-faint">
-          حُضِّر <span className="mark">{num(marked)}</span> من{" "}
-          <span className="mark">{num(students.length)}</span>
+          <span className="mark">{num(marked)}</span>/<span className="mark">{num(students.length)}</span>
         </span>
       </div>
 
       {students.length === 0 ? (
         <Empty title="لا طلّاب في هذه الحلقة" hint="أضفهم من شاشة الطلّاب" />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {students.map((s) => (
             <StudentRow
               key={s.id}
@@ -144,20 +136,24 @@ function StudentRow({
   onOpen: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [openNext, setOpenNext] = useState(false);
+  const [more, setMore] = useState(false);
 
   const attendance = record?.attendance ?? null;
   const kind: Kind = record?.kind ?? "both";
   const recites = attendance !== null && RECITES.includes(attendance);
 
-  /** أين وقف في كل جانب قبل هذا اليوم — عليه تُبنى الاقتراحات */
-  const stops = useMemo(
-    () => ({
-      mem: lastStop(days, student.id, "mem", day),
+  const stops = useMemo(() => {
+    /** ما كتبه المعلّم من موضع حفظه، يُعتمد ما لم يكن له سجلّ */
+    const reached: Spot | null =
+      student.reached_s && student.reached_a
+        ? { s: student.reached_s, a: student.reached_a }
+        : null;
+
+    return {
+      mem: lastStop(days, student.id, "mem", day, reached),
       rev: lastStop(days, student.id, "rev", day),
-    }),
-    [days, student.id, day],
-  );
+    };
+  }, [days, student.id, day, student.reached_s, student.reached_a]);
 
   const put = async (values: Record<string, unknown>, target = day) => {
     setBusy(true);
@@ -172,24 +168,59 @@ function StudentRow({
   const setRange = (track: Track, assigned: boolean, target: string) => (r: Range) =>
     void put(rangeValues(track, assigned, r), target);
 
+  const mem = readRange(record, "mem");
+  const rev = readRange(record, "rev");
   const asgMem = readRange(record, "mem", true);
   const asgRev = readRange(record, "rev", true);
-  const hasAssignment = valid(asgMem.from) || valid(asgRev.from);
+  const recorded = valid(mem.from) || valid(rev.from);
 
-  const tomorrowSet =
-    valid(readRange(tomorrow, "mem", true).from) || valid(readRange(tomorrow, "rev", true).from);
+  /**
+   * المقترَح: ما كُلّف به اليوم إن كُتب له أمس، وإلّا ما يلي
+   * وقوفه. وهو نقرةٌ واحدة — ومن أراد غيره فتح التفصيل.
+   */
+  const suggest = (track: Track): Range | null => {
+    const asg = track === "mem" ? asgMem : asgRev;
+    if (valid(asg.from)) return asg;
+    const stop = stops[track];
+    const from: Spot | null = stop ? next(stop) : { s: 1, a: 1 };
+    if (!from) return null;
+    return { from, to: endOf(from.s) };
+  };
+
+  const applySuggestion = async () => {
+    const values: Record<string, unknown> = {};
+    if (kind !== "review") {
+      const r = suggest("mem");
+      if (r) Object.assign(values, rangeValues("mem", false, r));
+    }
+    if (kind !== "memorize") {
+      const r = suggest("rev");
+      if (r) Object.assign(values, rangeValues("rev", false, r));
+    }
+    if (Object.keys(values).length) await put(values);
+  };
+
+  const sMem = kind !== "review" ? suggest("mem") : null;
+  const sRev = kind !== "memorize" ? suggest("rev") : null;
+  const suggestion = [
+    sMem && `حفظ ${fmtRange(sMem.from, sMem.to)}`,
+    sRev && `مراجعة ${fmtRange(sRev.from, sRev.to)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-q-line bg-q-surface p-4 shadow-q-sm">
+    <article className="rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
+      {/* السطر الأوّل: اسمٌ وحضور، لا غير */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={onOpen}
-          className="min-w-0 flex-1 text-start text-sm font-bold transition-colors hover:text-q-brand"
+          className="min-w-0 flex-1 truncate text-start text-sm font-bold transition-colors hover:text-q-brand"
         >
           {student.name}
         </button>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
           {ATTENDANCE_ORDER.map((a) => {
             const on = attendance === a;
             return (
@@ -201,9 +232,7 @@ function StudentRow({
                   "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors " +
                   (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
                 }
-                style={
-                  on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined
-                }
+                style={on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined}
               >
                 {ATTENDANCE[a]}
               </button>
@@ -212,19 +241,54 @@ function StudentRow({
         </div>
       </div>
 
-      {/* المطلوب في هذا اليوم — كُتب أمس */}
-      {hasAssignment && (
-        <p className="rounded-xl bg-q-brand-soft px-3 py-2 text-[11px] leading-relaxed text-q-brand">
-          المطلوب اليوم:
-          {valid(asgMem.from) && <> حفظ {fmtRange(asgMem.from, asgMem.to)}</>}
-          {valid(asgMem.from) && valid(asgRev.from) && " · "}
-          {valid(asgRev.from) && <> مراجعة {fmtRange(asgRev.from, asgRev.to)}</>}
-        </p>
+      {/* السطر الثاني: ما قرأ، أو ما يُقترح — ولا يظهر إلّا لمن حضر */}
+      {recites && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-q-line pt-2">
+          {recorded ? (
+            <span className="min-w-0 flex-1 truncate text-xs text-q-dim">
+              {valid(mem.from) && (
+                <>
+                  <span className="text-q-faint">حفظ </span>
+                  {fmtRange(mem.from, mem.to)}
+                </>
+              )}
+              {valid(mem.from) && valid(rev.from) && <span className="text-q-faint"> · </span>}
+              {valid(rev.from) && (
+                <>
+                  <span className="text-q-faint">مراجعة </span>
+                  {fmtRange(rev.from, rev.to)}
+                </>
+              )}
+              {record?.rating && (
+                <span className="ms-2 font-medium" style={{ color: RATING_TONE[record.rating] }}>
+                  {RATING[record.rating]}
+                </span>
+              )}
+            </span>
+          ) : suggestion ? (
+            <button
+              onClick={() => void applySuggestion()}
+              disabled={busy}
+              className="min-w-0 flex-1 truncate rounded-lg bg-q-brand-soft px-3 py-1.5 text-start text-xs text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+            >
+              {suggestion}
+            </button>
+          ) : (
+            <span className="min-w-0 flex-1 text-xs text-q-faint">لم يُسجَّل بعد</span>
+          )}
+
+          <button
+            onClick={() => setMore((v) => !v)}
+            className="shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
+          >
+            {more ? "أخفِ" : "تفصيل"}
+          </button>
+        </div>
       )}
 
-      {/* التلاوة — لا تُفتح لغائبٍ ولا مستأذن */}
-      {recites && (
-        <div className="flex flex-col gap-3 border-t border-q-line pt-3">
+      {/* التفصيل — لا يُفتح إلّا بطلب */}
+      {recites && more && (
+        <div className="mt-3 flex flex-col gap-3 border-t border-q-line pt-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {KIND_ORDER.map((k) => (
               <button key={k} disabled={busy} onClick={() => void put({ kind: k })} className={qOption(kind === k)}>
@@ -234,21 +298,10 @@ function StudentRow({
           </div>
 
           {kind !== "review" && (
-            <RangeField
-              label="الحفظ — أين وصل اليوم"
-              value={readRange(record, "mem")}
-              stop={stops.mem}
-              onChange={setRange("mem", false, day)}
-            />
+            <RangeField label="الحفظ" value={mem} stop={stops.mem} onChange={setRange("mem", false, day)} />
           )}
-
           {kind !== "memorize" && (
-            <RangeField
-              label="المراجعة"
-              value={readRange(record, "rev")}
-              stop={stops.rev}
-              onChange={setRange("rev", false, day)}
-            />
+            <RangeField label="المراجعة" value={rev} stop={stops.rev} onChange={setRange("rev", false, day)} />
           )}
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -292,20 +345,8 @@ function StudentRow({
             spellCheck={false}
             className={`${qField} text-xs`}
           />
-        </div>
-      )}
 
-      {/* واجبُ الغد — يُكتب اليوم أو يُترك لغده */}
-      <div className="border-t border-q-line pt-3">
-        {!openNext && !tomorrowSet ? (
-          <button
-            onClick={() => setOpenNext(true)}
-            className="text-[11px] text-q-faint transition-colors hover:text-q-brand"
-          >
-            + اكتب له واجب الغد
-          </button>
-        ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2 border-t border-q-line pt-3">
             <span className="text-[11px] font-medium text-q-dim">
               واجب الغد — <span className="mark">{fmtDay(addDays(day, 1))}</span>
             </span>
@@ -313,19 +354,19 @@ function StudentRow({
               compact
               label="حفظ"
               value={readRange(tomorrow, "mem", true)}
-              stop={readRange(record, "mem").to ?? stops.mem}
+              stop={mem.to ?? stops.mem}
               onChange={setRange("mem", true, addDays(day, 1))}
             />
             <RangeField
               compact
               label="مراجعة"
               value={readRange(tomorrow, "rev", true)}
-              stop={readRange(record, "rev").to ?? stops.rev}
+              stop={rev.to ?? stops.rev}
               onChange={setRange("rev", true, addDays(day, 1))}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </article>
   );
 }
