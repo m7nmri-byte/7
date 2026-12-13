@@ -74,6 +74,22 @@ export const groups: Group[] = [
 
 export const ideas: Idea[] = [
   {
+    slug: "halaqa",
+    appBg: "#f7f3ea",
+    orientation: "any",
+    title: "حلقتي",
+    summary: "الحلقة القرآنية: تحضيرٌ يوميّ، وأين وصل كلّ طالب.",
+    tags: ["قرآن", "تعليم"],
+    started: "2026-12",
+    icon: {
+      bg: "#6b4a2a",
+      fg: "#ffffff",
+      // مصحفٌ مفتوح على حامله
+      path: "M12 7.4C10.3 6 8 5.4 4.5 5.4v11C8 16.4 10.3 17 12 18.4M12 7.4c1.7-1.4 4-2 7.5-2v11c-3.5 0-5.8.6-7.5 2M12 7.4v11",
+      stroke: 1.7,
+    },
+  },
+  {
     slug: "masarat",
     appBg: "#f3f2f5",
     orientation: "any",
@@ -250,6 +266,7 @@ export const ideas: Idea[] = [
 ];
 
 export const views: Record<string, ComponentType> = {
+  halaqa: dynamic(() => import("./halaqa/view")),
   masarat: dynamic(() => import("./masarat/view")),
   mawarid: dynamic(() => import("./mawarid/view")),
   yawmiyati: dynamic(() => import("./yawmiyati/view")),

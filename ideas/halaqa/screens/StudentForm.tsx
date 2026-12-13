@@ -1,0 +1,207 @@
+"use client";
+
+import { useState } from "react";
+import type { Circle, Student } from "../types";
+import { remove, save } from "../db";
+import { Modal } from "../Modal";
+import { qDanger, qField, qGhost, qOption, qPrimary, qQuiet } from "../ui";
+
+export function StudentForm({
+  draft,
+  circles,
+  onChange,
+  onClose,
+  onSaved,
+}: {
+  draft: Partial<Student> | null;
+  circles: Circle[];
+  onChange: (d: Partial<Student> | null) => void;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!draft) return null;
+
+  const set = (p: Partial<Student>) => onChange({ ...draft, ...p });
+
+  const submit = async () => {
+    const name = (draft.name ?? "").trim();
+    if (!name || !draft.circle_id) {
+      setError("الاسم والحلقة لا بدّ منهما");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await save("hal_students", {
+        ...(draft.id ? { id: draft.id } : {}),
+        circle_id: draft.circle_id,
+        name,
+        phone: (draft.phone ?? "").trim() || null,
+        guardian_name: (draft.guardian_name ?? "").trim() || null,
+        guardian_phone: (draft.guardian_phone ?? "").trim() || null,
+        notes: (draft.notes ?? "").trim() || null,
+        is_active: draft.is_active ?? true,
+        joined_on: draft.joined_on || undefined,
+        sort_order: Number(draft.sort_order) || 0,
+      });
+      onChange(null);
+      onSaved();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "تعذّر الحفظ";
+      setError(
+        m.includes("duplicate") || m.includes("unique")
+          ? "هذا الجوال مسجَّلٌ لطالبٍ آخر — وهو مفتاح دخوله فلا يتكرّر"
+          : m,
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const drop = async () => {
+    if (!draft.id) return;
+    setBusy(true);
+    try {
+      await remove("hal_students", draft.id);
+      onChange(null);
+      onSaved();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={<h2 className="text-sm font-semibold">{draft.id ? "تعديل طالب" : "طالب جديد"}</h2>}
+      footer={
+        confirming ? (
+          <div className="flex items-center gap-2">
+            <span className="flex-1 text-xs text-q-dim">
+              يُحذف الطالب وسجلّه كلّه. والإيقاف يُبقيه ويرفعه من التحضير.
+            </span>
+            <button onClick={() => void drop()} disabled={busy} className={qDanger}>
+              احذف
+            </button>
+            <button onClick={() => setConfirming(false)} className={qQuiet}>
+              لا
+            </button>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <button onClick={() => void submit()} disabled={busy} className={`${qPrimary} flex-1`}>
+              {busy ? "…" : "احفظ"}
+            </button>
+            {draft.id && (
+              <button onClick={() => setConfirming(true)} className={qDanger}>
+                احذف
+              </button>
+            )}
+            <button onClick={onClose} className={qGhost}>
+              إلغاء
+            </button>
+          </div>
+        )
+      }
+    >
+      {error && <p className="rounded-lg bg-q-danger/10 px-3 py-2 text-xs text-q-danger">{error}</p>}
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-q-dim">الاسم</span>
+        <input
+          autoFocus
+          value={draft.name ?? ""}
+          onChange={(e) => set({ name: e.target.value })}
+          spellCheck={false}
+          className={qField}
+        />
+      </label>
+
+      {circles.length > 1 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-q-dim">الحلقة</span>
+          <div className="flex flex-wrap gap-1.5">
+            {circles.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => set({ circle_id: c.id })}
+                className={qOption(draft.circle_id === c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-q-dim">جوال الطالب</span>
+          <input
+            dir="ltr"
+            inputMode="tel"
+            value={draft.phone ?? ""}
+            onChange={(e) => set({ phone: e.target.value })}
+            className={`${qField} mark`}
+          />
+          <span className="text-[10px] text-q-faint">مفتاح دخوله إلى بوّابته</span>
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-q-dim">تاريخ الالتحاق</span>
+          <input
+            type="date"
+            value={draft.joined_on ?? ""}
+            onChange={(e) => set({ joined_on: e.target.value })}
+            className={`${qField} mark`}
+          />
+        </label>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-q-dim">وليّ الأمر</span>
+          <input
+            value={draft.guardian_name ?? ""}
+            onChange={(e) => set({ guardian_name: e.target.value })}
+            spellCheck={false}
+            className={qField}
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs text-q-dim">جوال وليّ الأمر</span>
+          <input
+            dir="ltr"
+            inputMode="tel"
+            value={draft.guardian_phone ?? ""}
+            onChange={(e) => set({ guardian_phone: e.target.value })}
+            className={`${qField} mark`}
+          />
+        </label>
+      </div>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-xs text-q-dim">ملاحظات</span>
+        <textarea
+          rows={3}
+          value={draft.notes ?? ""}
+          onChange={(e) => set({ notes: e.target.value })}
+          spellCheck={false}
+          className={`${qField} resize-y`}
+        />
+      </label>
+
+      <button
+        onClick={() => set({ is_active: !(draft.is_active ?? true) })}
+        className={qOption(!(draft.is_active ?? true))}
+      >
+        موقوف — يُرفع من التحضير ويبقى سجلّه
+      </button>
+    </Modal>
+  );
+}

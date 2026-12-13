@@ -121,6 +121,23 @@
   --color-s-warn: var(--s-warn);
   --color-s-danger: var(--s-danger);
   --shadow-s-sm: var(--s-shadow-sm);
+
+  --color-q-bg: var(--q-bg);
+  --color-q-surface: var(--q-surface);
+  --color-q-raised: var(--q-raised);
+  --color-q-line: var(--q-line);
+  --color-q-text: var(--q-text);
+  --color-q-dim: var(--q-dim);
+  --color-q-faint: var(--q-faint);
+  --color-q-brand: var(--q-brand);
+  --color-q-brand-deep: var(--q-brand-deep);
+  --color-q-brand-soft: var(--q-brand-soft);
+  --color-q-accent: var(--q-accent);
+  --color-q-ok: var(--q-ok);
+  --color-q-warn: var(--q-warn);
+  --color-q-info: var(--q-info);
+  --color-q-danger: var(--q-danger);
+  --shadow-q-sm: var(--q-shadow-sm);
   --shadow-r-sm: var(--r-shadow-sm);
   --shadow-r: var(--r-shadow);
 
@@ -588,4 +605,47 @@ body {
   line-height: 2.05;
   letter-spacing: 0.01em;
   text-align: center;
+}
+
+
+/* ======================================================================
+   حلقتي — هوية مستقلة: رقٌّ ومداد.
+   ورقٌ كريميّ كصفحة مصحفٍ قديم، ومدادٌ بنّيّ عميق، وذهبٌ خفيف
+   للتمييز. لا أخضرُ مسجدٍ مبتذل ولا أزرقُ لوحةِ بيانات: الحلقة
+   مجلسُ قراءةٍ قبل أن تكون نظامًا.
+   ====================================================================== */
+[data-hal] {
+  --q-bg: #f7f3ea;
+  --q-surface: #fffdf8;
+  --q-raised: #efe8da;
+  --q-line: #e4dbc9;
+  --q-text: #2a2419;
+  --q-dim: #6b6354;
+  --q-faint: #9a9183;
+
+  --q-brand: #6b4a2a;
+  --q-brand-deep: #4c3319;
+  --q-brand-soft: #f0e6d6;
+  --q-accent: #a8803a;
+  --q-ok: #3f7a4a;
+  --q-warn: #b07a1e;
+  --q-info: #3a6a8a;
+  --q-danger: #a83a32;
+
+  --q-shadow-sm: 0 1px 2px rgba(42, 36, 25, 0.06);
+
+  background-color: var(--q-bg);
+  color: var(--q-text);
+  font-family: var(--font-sans);
+  color-scheme: light;
+}
+
+[data-hal] ::selection {
+  background-color: color-mix(in oklab, var(--q-accent) 25%, transparent);
+}
+
+[data-hal] input,
+[data-hal] textarea,
+[data-hal] select {
+  color-scheme: light;
 }
