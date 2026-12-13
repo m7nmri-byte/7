@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { useTheme } from "./theme";
-import { clearWrite, useFailures } from "@/lib/failures";
+import { clearWrite, readCause, useFailures } from "@/lib/failures";
 
 /**
  * وضع الإطار: صفحة كاملة، أو جهاز ضمن منصّة تعرض عدة أجهزة.
@@ -150,8 +150,14 @@ export function DataErrorBar() {
       {reads.length > 0 && (
         <>
           <p className="text-[11px] font-semibold text-m-danger">
-            تعذّر جلب {reads.length === 1 ? "جدول" : reads.length + " جداول"}
+            {readCause(reads[0]?.message ?? "")?.title ??
+              `تعذّر جلب ${reads.length === 1 ? "جدول" : `${reads.length} جداول`}`}
           </p>
+          {readCause(reads[0]?.message ?? "") && (
+            <p className="text-[10px] leading-relaxed text-m-danger/80">
+              {readCause(reads[0]!.message)!.fix}
+            </p>
+          )}
           {reads.map((r) => (
             <p key={r.key} className="truncate text-[10px] text-m-danger/80">
               <span className="mark">{r.key}</span> — {r.message}

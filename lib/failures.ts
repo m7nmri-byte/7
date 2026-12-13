@@ -93,3 +93,40 @@ export function useFailures(scope: Scope): Failures {
     () => EMPTY,
   );
 }
+
+/**
+ * ترجمةُ عطب القراءة إلى سببٍ يُفهم ويُتصرَّف به.
+ *
+ * «تعذّر جلب سبعة جداول» خبرٌ لا يدلّ على شيء: أهي صلاحيات؟ أم
+ * جدولٌ لم يُنشأ؟ أم جلسةٌ انتهت؟ وكلٌّ منها علاجُه غيرُ علاج
+ * صاحبه. فتُقرأ شفرةُ الخطأ ويُقال ما يُفعل.
+ */
+export function readCause(message: string): { title: string; fix: string } | null {
+  const m = (message ?? "").toLowerCase();
+
+  if (m.includes("jwt") || m.includes("expired") || m.includes("invalid token"))
+    return {
+      title: "انتهت جلستك",
+      fix: "سجّل خروجًا ثمّ ادخل من جديد — البيانات سليمة، والباب وحده أُغلق.",
+    };
+
+  if (m.includes("42501") || m.includes("permission denied") || m.includes("row-level security"))
+    return {
+      title: "الجداول مقفلة أو لست داخلًا",
+      fix: "تأكّد أنّك مسجّل الدخول في الموقع. فإن كنت داخلًا فالجداول تنقصها الصلاحيات — شغّل ملفّ الصلاحيات في محرّر SQL.",
+    };
+
+  if (m.includes("schema cache") || m.includes("pgrst205") || m.includes("does not exist"))
+    return {
+      title: "جدولٌ لم يُنشأ بعد",
+      fix: "شغّل ملفّ التركيب في محرّر SQL، ثمّ شغّل: notify pgrst, 'reload schema';",
+    };
+
+  if (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("load failed"))
+    return {
+      title: "لا وصول إلى الخادم",
+      fix: "تحقّق من اتّصالك، ثمّ حدّث الصفحة.",
+    };
+
+  return null;
+}

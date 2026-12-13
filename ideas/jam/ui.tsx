@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { clearWrite, useFailures } from "@/lib/failures";
+import { clearWrite, readCause, useFailures } from "@/lib/failures";
 
 /* ===================== إطار النظام ===================== */
 
@@ -44,9 +44,17 @@ export function FailureBar() {
 
       {reads.length > 0 && (
         <>
-          <p className="text-xs font-semibold text-j-danger">
-            تعذّر جلب {reads.length === 1 ? "جدول" : reads.length + " جداول"}
-          </p>
+          <>
+              <p className="text-xs font-semibold text-j-danger">
+                {readCause(reads[0]?.message ?? "")?.title ??
+                  `تعذّر جلب ${reads.length === 1 ? "جدول" : `${reads.length} جداول`}`}
+              </p>
+              {readCause(reads[0]?.message ?? "") && (
+                <p className="text-[11px] leading-relaxed text-j-danger/80">
+                  {readCause(reads[0]!.message)!.fix}
+                </p>
+              )}
+            </>
           {reads.map((r) => (
             <p key={r.key} className="truncate text-[10px] text-j-danger/80">
               <span className="mark">{r.key}</span> — {r.message}
