@@ -180,3 +180,40 @@ export function countAyahs(from: Spot | null, to: Spot | null): number {
   for (let s = from.s + 1; s < to.s; s++) n += ayahCount(s);
   return n + to.a;
 }
+
+/**
+ * تطبيعٌ للمطابقة: من كتب «ال عمران» أو «الاعراف» يريد «آل
+ * عمران» و«الأعراف». فتُوحَّد صور الألف والياء والتاء المربوطة،
+ * وتُسقط الحركات والتطويل و«سورة» إن سبقت.
+ */
+function fold(text: string): string {
+  return (text ?? "")
+    .replace(/[ً-ْـ]/g, "")
+    .replace(/[آأإٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/^\s*سور[هة]\s+/u, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+const FOLDED = SURAHS.map((s) => fold(s.name));
+
+/**
+ * رقمُ السورة من اسمٍ مكتوب بخطّ اليد.
+ *
+ * يُطابَق المطابقةَ التامّة أوّلًا، فإن لم تكن فما يبدأ به الاسم
+ * وحدَه — فلو احتمل الحرفُ سورتين لم يُخمَّن، إذ تخمينٌ خاطئ في
+ * موضعِ حفظٍ أسوأ من لا شيء.
+ */
+export function findSurah(text: string): number | null {
+  const f = fold(text);
+  if (!f) return null;
+
+  const exact = FOLDED.indexOf(f);
+  if (exact >= 0) return exact + 1;
+
+  const starts = FOLDED.map((n, i) => (n.startsWith(f) ? i + 1 : 0)).filter(Boolean);
+  return starts.length === 1 ? starts[0] : null;
+}

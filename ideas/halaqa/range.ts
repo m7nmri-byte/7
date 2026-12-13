@@ -1,17 +1,16 @@
 import type { Day, Track } from "./types";
 import type { Spot } from "./quran";
-import { ayahCount, before, endOf, next, valid } from "./quran";
+import { next, valid } from "./quran";
 
 /**
  * المدى: من أين إلى أين.
  *
  * وقواعد اقتراحه هي ما يجعل التحضير سريعًا:
- *  · اختيارُ سورةٍ وحدها يعني السورة كاملة — أو من حيث وقف أمس
- *    إلى آخرها إن كان وقوفه في السورة نفسها.
- *  · تثبيتُ «من» يجعل «إلى» يبدأ منه، فلا يُختار ما قبله.
- *  · ويومُ غدٍ يبدأ حيث انتهى يومُ أمس.
- * وكلُّ ذلك اقتراحٌ يُكتب في الحقول، لا قيدٌ يمنع — فللمعلّم أن
- * يضع ما شاء متى شاء.
+ *  · لا يُملأ حقلٌ من تلقائه: تبقى الحقول فارغةً حتى تُكتب.
+ *  · ويومُ غدٍ يُقترح عليه ما يلي وقوفه أمس.
+ * والمقترَح يُعرض زرًّا بجانب الحقل — فمن وافقه نقره، ومن
+ * خالفه كتب ما شاء. وملءٌ تلقائيّ يُسرع من يوافقه ويُعنت من
+ * يخالفه.
  */
 export type Range = { from: Spot | null; to: Spot | null };
 
@@ -94,44 +93,4 @@ export function lastStop(
 export function suggestFrom(stop: Spot | null): Spot {
   if (valid(stop)) return next(stop) ?? stop;
   return { s: 1, a: 1 };
-}
-
-/**
- * حين تُختار سورةٌ في «من»: إن كان وقوفُه في هذه السورة نفسها
- * فمن حيث وقف، وإلّا فمن أوّلها. والنهاية آخرُ السورة — وهو
- * معنى «وضعتُ اسم السورة وحدها».
- */
-export function onPickFromSurah(s: number, stop: Spot | null): Range {
-  const after = valid(stop) ? next(stop) : null;
-  const from: Spot = after && after.s === s ? after : { s, a: 1 };
-  return { from, to: endOf(s) };
-}
-
-/** حين تتبدّل آية البداية: النهاية لا تسبقها، وتُردّ إلى آخر السورة */
-export function onPickFromAyah(range: Range, a: number): Range {
-  const from: Spot = { s: range.from?.s ?? 1, a };
-  const to = range.to && !before(range.to, from) ? range.to : endOf(from.s);
-  return { from, to };
-}
-
-/** سورة النهاية لا تسبق سورة البداية، والآية تُردّ إلى آخرها */
-export function onPickToSurah(range: Range, s: number): Range {
-  const from = range.from;
-  const to: Spot = { s, a: ayahCount(s) };
-  if (from && from.s === s && from.a > to.a) return { from, to: endOf(s) };
-  return { from, to };
-}
-
-export function onPickToAyah(range: Range, a: number): Range {
-  const to: Spot = { s: range.to?.s ?? range.from?.s ?? 1, a };
-  return { from: range.from, to };
-}
-
-/** السور التي تصلح للنهاية: ما لا يسبق سورة البداية */
-export const toSurahFloor = (range: Range) => range.from?.s ?? 1;
-
-/** الآيات التي تصلح للنهاية: ما لا يسبق آية البداية في سورتها */
-export function toAyahFloor(range: Range): number {
-  if (range.from && range.to && range.from.s === range.to.s) return range.from.a;
-  return 1;
 }
