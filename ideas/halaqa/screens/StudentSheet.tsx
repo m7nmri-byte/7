@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Circle, Day, Plan, Student } from "../types";
-import { ATTENDANCE, ATTENDANCE_TONE, KIND, RATING, RATING_TONE } from "../types";
+import { ATTENDANCE, ATTENDANCE_ORDER, ATTENDANCE_TONE, KIND, RATING, RATING_TONE } from "../types";
 import { addPlan, fetchStudentDays, patch, remove } from "../db";
-import { attendanceRate, fmtDay, num, pct, relDay, streak, tally } from "../format";
-import { countAyahs, fmtRange, fmtSpot, valid } from "../quran";
+import { attendanceRate, fmtDay, lastRecited, num, pct, relDay, tally } from "../format";
+import { fmtRange, valid } from "../quran";
 import { readRange } from "../range";
 import { SpotField } from "../SpotField";
 import { Modal } from "../Modal";
@@ -36,6 +36,8 @@ export function StudentSheet({
 }) {
   const [days, setDays] = useState<Day[] | null>(null);
   const [more, setMore] = useState(false);
+  /** لوحٌ واحد يُفتح: السجلّ أو الخطّة */
+  const [panel, setPanel] = useState<"record" | "plan" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,34 +108,33 @@ export function StudentSheet({
     >
       {error && <p className="rounded-lg bg-q-danger/10 px-3 py-2 text-xs text-q-danger">{error}</p>}
 
-      {(student.mastered || student.last_test || student.reached_s) && (
-        <div className="flex flex-col gap-1.5 rounded-xl bg-q-raised p-3 text-[11px] leading-relaxed">
-          {student.reached_s && student.reached_a && (
-            <span>
-              <span className="text-q-faint">وصل حفظه </span>
-              {fmtSpot({ s: student.reached_s, a: student.reached_a })}
-              <span className="text-q-faint"> — عند التحاقه</span>
-            </span>
-          )}
-          {student.mastered && (
-            <span>
-              <span className="text-q-faint">الحفظ المتقن </span>
-              {student.mastered}
-            </span>
-          )}
-          {student.last_test && (
-            <span>
-              <span className="text-q-faint">آخر اختبار </span>
-              {student.last_test}
-              {student.last_test_on && (
-                <span className="mark text-q-faint"> · {fmtDay(student.last_test_on)}</span>
-              )}
-            </span>
-          )}
-        </div>
-      )}
+      {days === null ? (
+        <Loading />
+      ) : (
+        <>
+          <Brief days={days} />
 
-      {days === null ? <Loading /> : <Record days={days} />}
+          {/* لوحان: السجلّ في أوّل السطر والخطّة في آخره */}
+          <div className="flex items-center gap-2">
+            <Panel
+              on={panel === "record"}
+              onClick={() => setPanel(panel === "record" ? null : "record")}
+              label="الحفظ والمراجعة"
+              icon="M5 4.5h6a2.5 2.5 0 0 1 2.5 2.5v12A2 2 0 0 0 11.5 17H5zM19 4.5h-6A2.5 2.5 0 0 0 10.5 7v12A2 2 0 0 1 12.5 17H19z"
+            />
+            <Panel
+              className="ms-auto"
+              on={panel === "plan"}
+              onClick={() => setPanel(panel === "plan" ? null : "plan")}
+              label={`الخطّة${mine.length ? ` · ${num(mine.length)}` : ""}`}
+              icon="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"
+            />
+          </div>
+
+          {panel === "record" && <Record days={days} />}
+          {panel === "plan" && <PlanLog student={student} plans={mine} onChanged={onChanged} />}
+        </>
+      )}
 
       <div className="border-t border-q-line pt-3">
         <button
@@ -263,107 +264,161 @@ export function StudentSheet({
         </div>
       )}
 
-      <div className="border-t border-q-line pt-4">
-        <PlanLog student={student} plans={mine} onChanged={onChanged} />
-      </div>
     </Modal>
   );
 }
 
-function Record({ days }: { days: Day[] }) {
+/**
+ * لمحةٌ تكفي: كم حضر وكم غاب، وآخرُ ما سمّع متى وما هو.
+ * وما وراء ذلك خلف لوحَي «الحفظ والمراجعة» و«الخطّة» — فمن فتح
+ * صفحةَ طالبٍ أراد أن يعرف حالَه، لا أن يقرأ سجلَّ سنة.
+ */
+function Brief({ days }: { days: Day[] }) {
   const sum = tally(days, days.length);
   const rate = attendanceRate(days);
-  const run = streak(days);
-
-  /** قدرُ ما حُفظ: آياتُ كل يومٍ مجموعة */
-  const ayahs = days.reduce((n, d) => {
-    const r = readRange(d, "mem");
-    return n + countAyahs(r.from, r.to);
-  }, 0);
-
-  if (days.length === 0) {
-    return <Empty title="لا سجلّ بعد" hint="يبدأ سجلّه من أوّل يومٍ تُحضّره فيه" />;
-  }
+  const last = lastRecited(days);
+  const mem = readRange(last, "mem");
+  const rev = readRange(last, "rev");
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Fig label="نسبة الحضور" value={rate === null ? "—" : pct(rate)} />
-        <Fig label="أيام حضر" value={num(sum.present + sum.late)} />
-        <Fig label="متّصلة" value={num(run)} />
-        <Fig label="آية حُفظت" value={num(ayahs)} />
-      </div>
-
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
-        {(["present", "late", "excused", "absent"] as const).map((a) => (
-          <span key={a} className="flex items-baseline gap-1.5" style={{ color: ATTENDANCE_TONE[a] }}>
+    <div className="flex flex-col gap-2 rounded-xl bg-q-raised p-3">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+        {rate !== null && (
+          <span className="font-bold">
+            الحضور <span className="mark">{pct(rate)}</span>
+          </span>
+        )}
+        {ATTENDANCE_ORDER.map((a) => (
+          <span key={a} style={{ color: ATTENDANCE_TONE[a] }}>
             {ATTENDANCE[a]} <span className="mark">{num(sum[a])}</span>
           </span>
         ))}
       </div>
 
-      <div className="flex flex-col divide-y divide-q-line">
-        {days.map((d) => {
-          const mem = readRange(d, "mem");
-          const rev = readRange(d, "rev");
-          return (
-            <div key={d.id} className="flex items-start gap-3 py-2.5">
-              <span className="mark w-24 shrink-0 text-[11px] text-q-faint">{fmtDay(d.day)}</span>
-
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                {valid(mem.from) && (
-                  <span className="text-xs">
-                    <span className="text-q-faint">حفظ </span>
-                    {fmtRange(mem.from, mem.to)}
-                  </span>
-                )}
-                {valid(rev.from) && (
-                  <span className="text-xs">
-                    <span className="text-q-faint">مراجعة </span>
-                    {fmtRange(rev.from, rev.to)}
-                  </span>
-                )}
-                {!valid(mem.from) && !valid(rev.from) && (
-                  <span className="text-xs text-q-faint">
-                    {d.kind ? `${KIND[d.kind]} — بلا تسجيل` : "بلا تسجيل"}
-                  </span>
-                )}
-                {d.notes && <span className="text-[10px] text-q-faint">{d.notes}</span>}
-              </span>
-
-              {d.rating && (
-                <span
-                  className="shrink-0 text-[10px] font-medium"
-                  style={{ color: RATING_TONE[d.rating] }}
-                >
-                  {RATING[d.rating]}
-                </span>
-              )}
-
-              {d.attendance && (
-                <span
-                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
-                  style={{
-                    color: ATTENDANCE_TONE[d.attendance],
-                    backgroundColor: `color-mix(in oklab, ${ATTENDANCE_TONE[d.attendance]} 12%, transparent)`,
-                  }}
-                >
-                  {ATTENDANCE[d.attendance]}
-                </span>
-              )}
-            </div>
-          );
-        })}
+      <div className="border-t border-q-line pt-2 text-xs leading-relaxed">
+        {last ? (
+          <>
+            <span className="text-q-faint">آخر تسميع </span>
+            <span className="mark">{fmtDay(last.day)}</span>
+            {valid(mem.from) && (
+              <>
+                <span className="text-q-faint"> · حفظ </span>
+                {fmtRange(mem.from, mem.to)}
+              </>
+            )}
+            {valid(rev.from) && (
+              <>
+                <span className="text-q-faint"> · مراجعة </span>
+                {fmtRange(rev.from, rev.to)}
+              </>
+            )}
+          </>
+        ) : (
+          <span className="text-q-faint">لم يُسمِّع بعد</span>
+        )}
       </div>
     </div>
   );
 }
 
-function Fig({ label, value }: { label: string; value: string }) {
+/** لوحٌ يُفتح بأيقونته: السجلّ في أوّل السطر والخطّة في آخره */
+function Panel({
+  on,
+  onClick,
+  label,
+  icon,
+  className = "",
+}: {
+  on: boolean;
+  onClick: () => void;
+  label: string;
+  /** مسار SVG في مربّع 24×24 */
+  icon: string;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-q-raised px-3 py-2">
-      <span className="mark text-sm font-bold tabular-nums">{value}</span>
-      <span className="text-[10px] text-q-dim">{label}</span>
+    <button
+      onClick={onClick}
+      className={
+        `flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+          on
+            ? "border-q-brand bg-q-brand text-white"
+            : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised"
+        } ${className}`
+      }
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={icon} />
+      </svg>
+      {label}
+    </button>
+  );
+}
+
+/** السجلّ يومًا يومًا — لا يُفتح إلّا بطلب */
+function Record({ days }: { days: Day[] }) {
+  if (days.length === 0) {
+    return <Empty title="لا سجلّ بعد" hint="يبدأ سجلّه من أوّل يومٍ تُحضّره فيه" />;
+  }
+
+  return (
+    <div className="flex flex-col divide-y divide-q-line">
+      {days.map((d) => {
+        const mem = readRange(d, "mem");
+        const rev = readRange(d, "rev");
+        return (
+          <div key={d.id} className="flex items-start gap-3 py-2.5">
+            <span className="mark w-24 shrink-0 text-[11px] text-q-faint">{fmtDay(d.day)}</span>
+
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              {valid(mem.from) && (
+                <span className="text-xs">
+                  <span className="text-q-faint">حفظ </span>
+                  {fmtRange(mem.from, mem.to)}
+                </span>
+              )}
+              {valid(rev.from) && (
+                <span className="text-xs">
+                  <span className="text-q-faint">مراجعة </span>
+                  {fmtRange(rev.from, rev.to)}
+                </span>
+              )}
+              {!valid(mem.from) && !valid(rev.from) && (
+                <span className="text-xs text-q-faint">
+                  {d.kind ? `${KIND[d.kind]} — بلا تسجيل` : "بلا تسجيل"}
+                </span>
+              )}
+              {d.notes && <span className="text-[10px] text-q-faint">{d.notes}</span>}
+            </span>
+
+            {d.rating && (
+              <span className="shrink-0 text-[10px] font-medium" style={{ color: RATING_TONE[d.rating] }}>
+                {RATING[d.rating]}
+              </span>
+            )}
+
+            {d.attendance && (
+              <span
+                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                style={{
+                  color: ATTENDANCE_TONE[d.attendance],
+                  backgroundColor: `color-mix(in oklab, ${ATTENDANCE_TONE[d.attendance]} 12%, transparent)`,
+                }}
+              >
+                {ATTENDANCE[d.attendance]}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

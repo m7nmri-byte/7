@@ -101,20 +101,6 @@ export function lastRecited(days: Day[]): Day | null {
   return withWork[0] ?? null;
 }
 
-/** سلسلة الحضور المتّصلة من آخر يومٍ سُجّل */
-export function streak(days: Day[]): number {
-  const sorted = [...days]
-    .filter((d) => d.attendance)
-    .sort((a, b) => b.day.localeCompare(a.day));
-  let n = 0;
-  for (const d of sorted) {
-    if (d.attendance && RECITES.includes(d.attendance)) n++;
-    else if (d.attendance === "excused") continue;
-    else break;
-  }
-  return n;
-}
-
 export const dayKey = (studentId: string, day: string) => `${studentId}|${day}`;
 
 export function byStudentDay(days: Day[]): Map<string, Day> {

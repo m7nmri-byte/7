@@ -298,6 +298,8 @@ function StudentRow({
   const [more, setMore] = useState(false);
   /** الجانبُ المفتوح — واحدٌ لا اثنان */
   const [open, setOpen] = useState<Track | null>(null);
+  /** فُتحت الأربعةُ لتبديل حضورٍ سُجّل */
+  const [picking, setPicking] = useState(false);
 
   const attendance = record?.attendance ?? null;
   const kind = record?.kind ?? null;
@@ -339,6 +341,17 @@ function StudentRow({
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{student.name}</span>
 
+        {/* ما سُجّل يصير أيقونةً واحدةً بجانب الاسم، تُضغط لتُبدَّل */}
+        {attendance && !picking && (
+          <button
+            onClick={() => setPicking(true)}
+            className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-85"
+            style={{ backgroundColor: ATTENDANCE_TONE[attendance], borderColor: ATTENDANCE_TONE[attendance] }}
+          >
+            {ATTENDANCE[attendance]}
+          </button>
+        )}
+
         <button
           onClick={onOpen}
           aria-label={`تفاصيل ${student.name}`}
@@ -348,26 +361,31 @@ function StudentRow({
         </button>
       </div>
 
-      {/* الحضورُ في سطره: أربعةٌ متساويةٌ تملأ العرض */}
-      <div className="mt-2 flex max-w-md gap-1.5">
-        {ATTENDANCE_ORDER.map((a) => {
-          const on = attendance === a;
-          return (
-            <button
-              key={a}
-              disabled={busy}
-              onClick={() => void put({ attendance: on ? null : a })}
-              className={
-                "flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors " +
-                (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
-              }
-              style={on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined}
-            >
-              {ATTENDANCE[a]}
-            </button>
-          );
-        })}
-      </div>
+      {/* الأربعةُ لا تُعرض إلّا قبل التسجيل أو حين يُراد التبديل */}
+      {(!attendance || picking) && (
+        <div className="mt-2 flex max-w-md gap-1.5">
+          {ATTENDANCE_ORDER.map((a) => {
+            const on = attendance === a;
+            return (
+              <button
+                key={a}
+                disabled={busy}
+                onClick={() => {
+                  void put({ attendance: on ? null : a });
+                  setPicking(false);
+                }}
+                className={
+                  "flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors " +
+                  (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
+                }
+                style={on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined}
+              >
+                {ATTENDANCE[a]}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* المطلوب اليوم — كُتب له أمس */}
       {recites && hasAssignment && (
