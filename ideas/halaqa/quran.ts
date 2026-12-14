@@ -137,7 +137,6 @@ export const valid = (p: Spot | null): p is Spot =>
 export const ordinal = (p: Spot) => p.s * 1000 + p.a;
 export const before = (a: Spot, b: Spot) => ordinal(a) < ordinal(b);
 
-export const endOf = (s: number): Spot => ({ s, a: ayahCount(s) });
 
 /**
  * ما بعد هذا الموضع.
