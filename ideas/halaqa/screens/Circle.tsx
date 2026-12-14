@@ -207,7 +207,7 @@ export function CircleScreen({
                   </button>
                   <button
                     onClick={() => void patch("hal_students", s.id, { is_active: true }).then(onChanged)}
-                    className="shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
+                    className="shrink-0 rounded-lg border border-q-line px-3 py-1.5 text-xs text-q-dim transition-colors hover:bg-q-raised hover:text-q-brand"
                   >
                     أعِدْه
                   </button>
@@ -394,7 +394,7 @@ function StudentRow({
 
           <button
             onClick={() => setMore((v) => !v)}
-            className="ms-auto shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
+            className="ms-auto shrink-0 rounded-lg px-3 py-1.5 text-xs text-q-dim transition-colors hover:bg-q-raised hover:text-q-brand"
           >
             {more ? "أخفِ" : "تفصيل"}
           </button>
@@ -517,18 +517,18 @@ function TrackLine({
 
   if (!open) {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-q-raised px-3 py-1.5">
-        <span className="min-w-0 flex-1 truncate text-xs">
+      <button
+        onClick={() => setEditing(true)}
+        className="flex w-full items-center gap-2 rounded-lg bg-q-raised px-3 py-3 text-start transition-colors hover:bg-q-brand-soft"
+      >
+        <span className="min-w-0 flex-1 truncate text-sm">
           <span className="text-q-faint">{TRACK_LABEL[track]} </span>
           {fmtRange(value.from, value.to)}
         </span>
-        <button
-          onClick={() => setEditing(true)}
-          className="shrink-0 text-[10px] text-q-faint transition-colors hover:text-q-brand"
-        >
+        <span className="shrink-0 rounded-lg border border-q-line bg-q-surface px-3 py-1.5 text-xs font-medium text-q-dim">
           عدّل
-        </button>
-      </div>
+        </span>
+      </button>
     );
   }
 
@@ -550,7 +550,7 @@ function TrackLine({
       {valid(assigned.from) && !done && (
         <button
           onClick={() => onChange(assigned)}
-          className="self-start rounded-md bg-q-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+          className="self-start rounded-lg bg-q-brand-soft px-3 py-1.5 text-xs font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
         >
           كما طُلب: {fmtRange(assigned.from, assigned.to)}
         </button>

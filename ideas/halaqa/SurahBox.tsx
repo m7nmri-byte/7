@@ -139,12 +139,12 @@ export function SurahBox({
                   onClick={() => choose(s)}
                   onMouseEnter={() => setActive(i)}
                   className={
-                    "flex w-full items-baseline justify-between gap-2 px-3 py-1.5 text-start text-xs transition-colors " +
+                    "flex w-full items-baseline justify-between gap-2 px-3 py-2.5 text-start text-sm transition-colors " +
                     (on ? "bg-q-brand text-white" : "text-q-text hover:bg-q-raised")
                   }
                 >
                   <span className="truncate">{surahName(s)}</span>
-                  <span className={`mark shrink-0 text-[10px] ${on ? "text-white/70" : "text-q-faint"}`}>
+                  <span className={`mark shrink-0 text-[11px] ${on ? "text-white/70" : "text-q-faint"}`}>
                     {SURAHS[s - 1].ayahs}
                   </span>
                 </button>
