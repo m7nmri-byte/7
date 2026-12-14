@@ -330,6 +330,8 @@ function StudentRow({
   /** لوحُ الغد مفتوح، وفيه جانبُه المفتوح */
   const [morrow, setMorrow] = useState(false);
   const [morrowTrack, setMorrowTrack] = useState<Track | null>(null);
+  /** نجومٌ نُقرت قبل أن يُكتب الوِرد — تُحفظ معه متى كُتب */
+  const [pending, setPending] = useState<number | null>(null);
 
   const card = useRef<HTMLElement>(null);
 
@@ -404,9 +406,23 @@ function StudentRow({
         ...rangeValues(track, false, r),
         kind: withTrack(kind, track, valid(r.from)),
         ...(emptied ? { stars: null, notes: null } : {}),
+        /** ما نُقر من النجوم قبل الوِرد يُحفظ معه الآن */
+        ...(!emptied && pending !== null ? { stars: pending } : {}),
       },
       target,
     );
+    setPending(null);
+  };
+
+  /**
+   * النجومُ تُنقر متى شاء، ولا تُحفظ حتى يُكتب الوِرد.
+   *
+   * فهي وصفُ تسميعٍ وقع — ولو حُفظت وحدها لبقي في السجلّ تقديرٌ
+   * لما لم يُسمَّع. فتُمسك هنا حتى يُكتب المدى فتُحفظ معه.
+   */
+  const rate = (n: number | null) => {
+    if (recited) void put({ stars: n });
+    else setPending(n);
   };
 
   /** لا تقديرَ لما لم يُسمَّع: النجومُ وصفُ تسميعٍ وقع */
@@ -513,10 +529,9 @@ function StudentRow({
           value={readRange(record, open)}
           assigned={asg[open]}
           last={lastText(open, day)}
-          canRate={recited}
-          stars={record?.stars ?? null}
+          stars={record?.stars ?? pending}
           note={record?.notes ?? null}
-          onStars={(n) => void put({ stars: n })}
+          onStars={rate}
           onNote={(v) => void put({ notes: v })}
           onChange={setRange(open, false, day)}
           onDone={() => setOpen(null)}
@@ -629,7 +644,6 @@ function TrackPanel({
   value,
   last,
   assigned,
-  canRate,
   stars,
   note,
   onStars,
@@ -642,8 +656,6 @@ function TrackPanel({
   value: Range;
   last: string | null;
   assigned: Range;
-  /** هل في اليوم تسميعٌ يُقدَّر؟ */
-  canRate: boolean;
   stars: number | null;
   note: string | null;
   onStars: (n: number | null) => void;
@@ -674,7 +686,7 @@ function TrackPanel({
         </button>
       )}
 
-      {canRate && <Stars value={stars} onPick={onStars} />}
+      <Stars value={stars} onPick={onStars} />
 
       {writing && (
         <input
