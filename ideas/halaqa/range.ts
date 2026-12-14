@@ -16,6 +16,17 @@ export type Range = { from: Spot | null; to: Spot | null };
 
 export const EMPTY: Range = { from: null, to: null };
 
+/** هل الموضعان واحد؟ — يُعرف به هل تبدّل ما في الحقل فيُرفع */
+const sameSpot = (a: Spot | null, b: Spot | null) =>
+  (a?.s ?? null) === (b?.s ?? null) && (a?.a ?? null) === (b?.a ?? null);
+
+export const sameRange = (a: Range, b: Range) =>
+  sameSpot(a.from, b.from) && sameSpot(a.to, b.to);
+
+/** مفتاحٌ يصف ما في المدى — يُركَّب عليه الحقل فيُستأنف إن تبدّل من خارجه */
+export const rangeKey = (r: Range) =>
+  `${r.from?.s ?? 0}:${r.from?.a ?? 0}-${r.to?.s ?? 0}:${r.to?.a ?? 0}`;
+
 /* ===================== قراءةٌ من صفّ اليوم وكتابةٌ فيه ===================== */
 
 const cols = (track: Track, assigned: boolean) => {

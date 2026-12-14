@@ -19,7 +19,7 @@ import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDa
 import { fmtRange, valid } from "../quran";
 import type { Spot } from "../quran";
 import type { Range } from "../range";
-import { lastStop, rangeValues, readRange } from "../range";
+import { lastStop, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
 import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
 
@@ -408,7 +408,7 @@ function StudentRow({
             .filter((t) => hasTrack(kind, t))
             .map((t) => (
               <TrackLine
-                key={t}
+                key={`${t}-${day}`}
                 track={t}
                 value={readRange(record, t)}
                 stop={stops[t]}
@@ -468,20 +468,19 @@ function StudentRow({
             <span className="text-[11px] font-medium text-q-dim">
               واجب الغد — <span className="mark">{fmtDay(addDays(day, 1))}</span>
             </span>
-            <RangeField
-              compact
-              label="حفظ"
-              value={readRange(tomorrow, "mem", true)}
-              stop={readRange(record, "mem").to ?? stops.mem}
-              onChange={setRange("mem", true, addDays(day, 1))}
-            />
-            <RangeField
-              compact
-              label="مراجعة"
-              value={readRange(tomorrow, "rev", true)}
-              stop={readRange(record, "rev").to ?? stops.rev}
-              onChange={setRange("rev", true, addDays(day, 1))}
-            />
+            {(['mem', 'rev'] as Track[]).map((t) => {
+              const next = readRange(tomorrow, t, true);
+              return (
+                <RangeField
+                  key={`${t}-${rangeKey(next)}`}
+                  compact
+                  label={t === 'mem' ? 'حفظ' : 'مراجعة'}
+                  value={next}
+                  stop={readRange(record, t).to ?? stops[t]}
+                  onChange={setRange(t, true, addDays(day, 1))}
+                />
+              );
+            })}
           </div>
         </div>
       )}
@@ -531,7 +530,13 @@ function TrackLine({
 
   return (
     <div className="flex flex-col gap-1.5 rounded-lg bg-q-raised/50 p-3">
-      <RangeField label={TRACK_LABEL[track]} value={value} stop={stop} onChange={onChange} />
+      <RangeField
+        key={rangeKey(value)}
+        label={TRACK_LABEL[track]}
+        value={value}
+        stop={stop}
+        onChange={onChange}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {valid(assigned.from) && !done && (

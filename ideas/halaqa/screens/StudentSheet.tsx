@@ -189,6 +189,7 @@ export function StudentSheet({
           </div>
 
           <SpotField
+            key={`${student.reached_s ?? 0}-${student.reached_a ?? 0}`}
             label="أين وصل حفظه"
             value={
               student.reached_s && student.reached_a ? { s: student.reached_s, a: student.reached_a } : null
