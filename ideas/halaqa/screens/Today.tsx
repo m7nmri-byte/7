@@ -1,33 +1,34 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Circle, Day, Kind, Student, Track } from "../types";
+import type { Circle, Day, Student, Track } from "../types";
 import {
   ATTENDANCE,
   ATTENDANCE_ORDER,
   ATTENDANCE_TONE,
-  KIND,
-  KIND_ORDER,
   RATING,
   RATING_ORDER,
   RATING_TONE,
   RECITES,
+  TRACK_LABEL,
+  hasTrack,
+  toggleTrack,
 } from "../types";
 import { putDay } from "../db";
 import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
-import { endOf, fmtRange, next, valid } from "../quran";
+import { fmtRange, valid } from "../quran";
 import type { Spot } from "../quran";
 import type { Range } from "../range";
 import { lastStop, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
-import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
+import { Empty, qField, qGhost, qQuiet } from "../ui";
 
 /**
  * التحضير — أوّل ما يُفتح وأكثر ما يُستعمل، فأقلُّه ظهورًا.
  *
- * سطرٌ واحد لكل طالب: اسمُه وحضورُه. فإذا حضر ظهر سطرٌ ثانٍ فيه
- * ما يُقترح عليه، يُثبَّت بنقرة. وما عدا ذلك — نوعُ الدرس،
- * والتقدير، والملاحظة، وواجبُ الغد — خلف «تفصيل».
+ * سطرٌ واحد لكل طالب: اسمُه وحضورُه. فإذا حضر ظهر زرّان —
+ * «حفظ» و«مراجعة» — والضغطُ على أحدهما هو الاختيار وفتحُ
+ * التدوين معًا، لا وصفٌ لاختيارٍ سابق.
  *
  * والمعلّم يُحضّر عشرين طالبًا في دقائق، فكلُّ حقلٍ يُعرض ولا
  * يُستعمل ضريبةٌ تُدفع عشرين مرّة كل يوم.
@@ -139,15 +140,13 @@ function StudentRow({
   const [more, setMore] = useState(false);
 
   const attendance = record?.attendance ?? null;
-  const kind: Kind = record?.kind ?? "both";
+  const kind = record?.kind ?? null;
   const recites = attendance !== null && RECITES.includes(attendance);
 
   const stops = useMemo(() => {
     /** ما كتبه المعلّم من موضع حفظه، يُعتمد ما لم يكن له سجلّ */
     const reached: Spot | null =
-      student.reached_s && student.reached_a
-        ? { s: student.reached_s, a: student.reached_a }
-        : null;
+      student.reached_s && student.reached_a ? { s: student.reached_s, a: student.reached_a } : null;
 
     return {
       mem: lastStop(days, student.id, "mem", day, reached),
@@ -168,46 +167,8 @@ function StudentRow({
   const setRange = (track: Track, assigned: boolean, target: string) => (r: Range) =>
     void put(rangeValues(track, assigned, r), target);
 
-  const mem = readRange(record, "mem");
-  const rev = readRange(record, "rev");
-  const asgMem = readRange(record, "mem", true);
-  const asgRev = readRange(record, "rev", true);
-  const recorded = valid(mem.from) || valid(rev.from);
-
-  /**
-   * المقترَح: ما كُلّف به اليوم إن كُتب له أمس، وإلّا ما يلي
-   * وقوفه. وهو نقرةٌ واحدة — ومن أراد غيره فتح التفصيل.
-   */
-  const suggest = (track: Track): Range | null => {
-    const asg = track === "mem" ? asgMem : asgRev;
-    if (valid(asg.from)) return asg;
-    const stop = stops[track];
-    const from: Spot | null = stop ? next(stop) : { s: 1, a: 1 };
-    if (!from) return null;
-    return { from, to: endOf(from.s) };
-  };
-
-  const applySuggestion = async () => {
-    const values: Record<string, unknown> = {};
-    if (kind !== "review") {
-      const r = suggest("mem");
-      if (r) Object.assign(values, rangeValues("mem", false, r));
-    }
-    if (kind !== "memorize") {
-      const r = suggest("rev");
-      if (r) Object.assign(values, rangeValues("rev", false, r));
-    }
-    if (Object.keys(values).length) await put(values);
-  };
-
-  const sMem = kind !== "review" ? suggest("mem") : null;
-  const sRev = kind !== "memorize" ? suggest("rev") : null;
-  const suggestion = [
-    sMem && `حفظ ${fmtRange(sMem.from, sMem.to)}`,
-    sRev && `مراجعة ${fmtRange(sRev.from, sRev.to)}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const asg = { mem: readRange(record, "mem", true), rev: readRange(record, "rev", true) };
+  const hasAssignment = valid(asg.mem.from) || valid(asg.rev.from);
 
   return (
     <article className="rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
@@ -241,69 +202,68 @@ function StudentRow({
         </div>
       </div>
 
-      {/* السطر الثاني: ما قرأ، أو ما يُقترح — ولا يظهر إلّا لمن حضر */}
+      {/* المطلوب اليوم — كُتب له أمس */}
+      {recites && hasAssignment && (
+        <p className="mt-2 rounded-lg bg-q-brand-soft px-3 py-1.5 text-[11px] leading-relaxed text-q-brand">
+          المطلوب اليوم:
+          {valid(asg.mem.from) && <> حفظ {fmtRange(asg.mem.from, asg.mem.to)}</>}
+          {valid(asg.mem.from) && valid(asg.rev.from) && " · "}
+          {valid(asg.rev.from) && <> مراجعة {fmtRange(asg.rev.from, asg.rev.to)}</>}
+        </p>
+      )}
+
+      {/* زرّا الجانبين: الضغطُ عليهما هو الاختيار وفتحُ التدوين */}
       {recites && (
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-q-line pt-2">
-          {recorded ? (
-            <span className="min-w-0 flex-1 truncate text-xs text-q-dim">
-              {valid(mem.from) && (
-                <>
-                  <span className="text-q-faint">حفظ </span>
-                  {fmtRange(mem.from, mem.to)}
-                </>
-              )}
-              {valid(mem.from) && valid(rev.from) && <span className="text-q-faint"> · </span>}
-              {valid(rev.from) && (
-                <>
-                  <span className="text-q-faint">مراجعة </span>
-                  {fmtRange(rev.from, rev.to)}
-                </>
-              )}
-              {record?.rating && (
-                <span className="ms-2 font-medium" style={{ color: RATING_TONE[record.rating] }}>
-                  {RATING[record.rating]}
-                </span>
-              )}
-            </span>
-          ) : suggestion ? (
-            <button
-              onClick={() => void applySuggestion()}
-              disabled={busy}
-              className="min-w-0 flex-1 truncate rounded-lg bg-q-brand-soft px-3 py-1.5 text-start text-xs text-q-brand transition-colors hover:bg-q-brand hover:text-white"
-            >
-              {suggestion}
-            </button>
-          ) : (
-            <span className="min-w-0 flex-1 text-xs text-q-faint">لم يُسجَّل بعد</span>
-          )}
+          {(["mem", "rev"] as Track[]).map((t) => {
+            const on = hasTrack(kind, t);
+            return (
+              <button
+                key={t}
+                disabled={busy}
+                onClick={() => void put({ kind: toggleTrack(kind, t) })}
+                className={
+                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors " +
+                  (on
+                    ? "border-q-brand bg-q-brand text-white"
+                    : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
+                }
+              >
+                {TRACK_LABEL[t]}
+              </button>
+            );
+          })}
 
           <button
             onClick={() => setMore((v) => !v)}
-            className="shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
+            className="ms-auto shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
           >
             {more ? "أخفِ" : "تفصيل"}
           </button>
         </div>
       )}
 
+      {/* ما فُتح من الجانبين يُدوَّن */}
+      {recites && kind && (
+        <div className="mt-3 flex flex-col gap-3">
+          {(["mem", "rev"] as Track[])
+            .filter((t) => hasTrack(kind, t))
+            .map((t) => (
+              <TrackLine
+                key={t}
+                track={t}
+                value={readRange(record, t)}
+                stop={stops[t]}
+                assigned={asg[t]}
+                onChange={setRange(t, false, day)}
+              />
+            ))}
+        </div>
+      )}
+
       {/* التفصيل — لا يُفتح إلّا بطلب */}
       {recites && more && (
         <div className="mt-3 flex flex-col gap-3 border-t border-q-line pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {KIND_ORDER.map((k) => (
-              <button key={k} disabled={busy} onClick={() => void put({ kind: k })} className={qOption(kind === k)}>
-                {KIND[k]}
-              </button>
-            ))}
-          </div>
-
-          {kind !== "review" && (
-            <RangeField label="الحفظ" value={mem} stop={stops.mem} onChange={setRange("mem", false, day)} />
-          )}
-          {kind !== "memorize" && (
-            <RangeField label="المراجعة" value={rev} stop={stops.rev} onChange={setRange("rev", false, day)} />
-          )}
-
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="me-1 text-[11px] text-q-faint">التقدير</span>
             {RATING_ORDER.map((r) => {
@@ -354,19 +314,85 @@ function StudentRow({
               compact
               label="حفظ"
               value={readRange(tomorrow, "mem", true)}
-              stop={mem.to ?? stops.mem}
+              stop={readRange(record, "mem").to ?? stops.mem}
               onChange={setRange("mem", true, addDays(day, 1))}
             />
             <RangeField
               compact
               label="مراجعة"
               value={readRange(tomorrow, "rev", true)}
-              stop={rev.to ?? stops.rev}
+              stop={readRange(record, "rev").to ?? stops.rev}
               onChange={setRange("rev", true, addDays(day, 1))}
             />
           </div>
         </div>
       )}
     </article>
+  );
+}
+
+/**
+ * سطرُ جانبٍ فُتح.
+ *
+ * ما دُوّن يُعرض سطرًا واحدًا ومعه «عدّل»، فلا تبقى أربعة حقولٍ
+ * مفتوحةً لعشرين طالبًا بعد الفراغ منهم. وما لم يُدوَّن تُفتح
+ * حقولُه فورًا — إذ فتحُ الجانب هو طلبُ التدوين.
+ */
+function TrackLine({
+  track,
+  value,
+  stop,
+  assigned,
+  onChange,
+}: {
+  track: Track;
+  value: Range;
+  stop: Spot | null;
+  assigned: Range;
+  onChange: (next: Range) => void;
+}) {
+  const done = valid(value.from);
+  const [open, setOpen] = useState(!done);
+
+  if (done && !open) {
+    return (
+      <div className="flex items-center gap-2 rounded-lg bg-q-raised px-3 py-1.5">
+        <span className="min-w-0 flex-1 truncate text-xs">
+          <span className="text-q-faint">{TRACK_LABEL[track]} </span>
+          {fmtRange(value.from, value.to)}
+        </span>
+        <button
+          onClick={() => setOpen(true)}
+          className="shrink-0 text-[10px] text-q-faint transition-colors hover:text-q-brand"
+        >
+          عدّل
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 rounded-lg bg-q-raised/50 p-3">
+      <RangeField label={TRACK_LABEL[track]} value={value} stop={stop} onChange={onChange} />
+
+      <div className="flex flex-wrap items-center gap-2">
+        {valid(assigned.from) && !done && (
+          <button
+            onClick={() => onChange(assigned)}
+            className="rounded-md bg-q-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+          >
+            كما طُلب: {fmtRange(assigned.from, assigned.to)}
+          </button>
+        )}
+        {done && (
+          <button
+            onClick={() => setOpen(false)}
+            className="text-[10px] text-q-faint transition-colors hover:text-q-brand"
+          >
+            تمّ
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

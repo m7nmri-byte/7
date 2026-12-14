@@ -73,7 +73,7 @@ export function SettingsScreen({
             nameOf(d.student_id),
             d.day,
             d.attendance ? ATTENDANCE[d.attendance] : "",
-            KIND[d.kind] ?? "",
+            d.kind ? KIND[d.kind] : "",
             fmtRange(mem.from, mem.to),
             fmtRange(rev.from, rev.to),
             fmtRange(am.from, am.to),

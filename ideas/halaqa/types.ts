@@ -57,7 +57,8 @@ export type Day = {
   student_id: string;
   day: string;
   attendance: Attendance | null;
-  kind: Kind;
+  /** null يعني لم يُختر بعد */
+  kind: Kind | null;
   /** ما أنجزه اليوم — موضعان في المصحف لكل جانب */
   mem_from_s: number | null;
   mem_from_a: number | null;
@@ -113,6 +114,23 @@ export const KIND: Record<Kind, string> = {
 };
 
 export const KIND_ORDER: Kind[] = ["both", "memorize", "review"];
+
+/**
+ * نوعُ الدرس مُركَّبٌ من جانبين، فيُقرأ ويُكتب بهما.
+ * والزرّان في الشاشة هما الاختيار نفسه، لا وصفٌ لاختيارٍ سابق.
+ */
+export const hasTrack = (kind: Kind | null, track: Track): boolean =>
+  kind === "both" || kind === (track === "mem" ? "memorize" : "review");
+
+export function toggleTrack(kind: Kind | null, track: Track): Kind | null {
+  const mem = hasTrack(kind, "mem");
+  const rev = hasTrack(kind, "rev");
+  const next = track === "mem" ? { mem: !mem, rev } : { mem, rev: !rev };
+  if (next.mem && next.rev) return "both";
+  if (next.mem) return "memorize";
+  if (next.rev) return "review";
+  return null;
+}
 
 export const RATING: Record<Rating, string> = {
   excellent: "ممتاز",

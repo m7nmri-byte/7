@@ -85,7 +85,8 @@ create table if not exists public.hal_days (
   attendance text check (attendance in ('present','late','excused','absent')),
 
   -- both: حفظ ومراجعة · memorize: حفظ · review: مراجعة
-  kind       text not null default 'both' check (kind in ('both','memorize','review')),
+  -- وnull يعني: لم يُختر بعد — فلا يظهر للمعلّم أنّه اختار ما لم يختره
+  kind       text check (kind in ('both','memorize','review')),
 
   -- ما أنجزه اليوم: موضعان في المصحف لكل جانب، رقمُ سورةٍ ورقمُ آية.
   -- وحُفظ مفصَّلًا لا نصًّا، فيُعرف منه أين وقف ويُقترح ما بعده —

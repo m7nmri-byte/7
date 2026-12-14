@@ -179,7 +179,9 @@ function Record({ days }: { days: Day[] }) {
                   </span>
                 )}
                 {!valid(mem.from) && !valid(rev.from) && (
-                  <span className="text-xs text-q-faint">{KIND[d.kind]} — بلا تسجيل</span>
+                  <span className="text-xs text-q-faint">
+                    {d.kind ? `${KIND[d.kind]} — بلا تسجيل` : "بلا تسجيل"}
+                  </span>
                 )}
                 {d.notes && <span className="text-[10px] text-q-faint">{d.notes}</span>}
               </span>
