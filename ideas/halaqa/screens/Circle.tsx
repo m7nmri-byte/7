@@ -297,10 +297,10 @@ export function CircleScreen({
 /**
  * رسالةُ اليوم لمجموعة الحلقة.
  *
- * ورابطُ المجموعة في واتساب دعوةٌ للانضمام لا بابًا تُرسَل منه
- * رسالة، ولا يُتيح واتساب لبرنامجٍ أن يكتب في مجموعةٍ بعينها.
- * فتُجهَّز الرسالة هنا وتُقرأ، ثمّ تُشارَك فيختار المعلّم
- * المجموعة — أو تُنسخ ويُفتح بابُها.
+ * واتساب لا يأذن لبرنامجٍ أن يكتب في مجموعةٍ بعينها، فأقربُ ما
+ * إلى «أرسِلها إلى المجموعة»: تُنسخ الرسالة وتُفتح المجموعةُ
+ * نفسُها في نقرةٍ واحدة، فلا يبقى إلّا اللصق. ومن لم يضع رابط
+ * مجموعته عُرض عليه الاختيارُ من واتساب.
  */
 function DayMessage({
   circle,
@@ -328,6 +328,22 @@ function DayMessage({
     return dayReport({ circle: circle.name, teachers, students, days: mine, day });
   }, [circle.name, teachers, students, index, day]);
 
+  const copy = () => {
+    try {
+      void navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 4000);
+    } catch {
+      /* مُنع النسخ */
+    }
+  };
+
+  /** النسخُ ثمّ الفتح في اللمسة نفسِها، فلا يُحجب الفتحُ ولا يفوت النسخ */
+  const toGroup = () => {
+    copy();
+    window.open(circle.group_link ?? "", "_blank", "noopener");
+  };
+
   const share = async () => {
     if (navigator.share) {
       try {
@@ -340,16 +356,6 @@ function DayMessage({
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* مُنع النسخ */
-    }
-  };
-
   return (
     <Modal
       open
@@ -357,24 +363,30 @@ function DayMessage({
       title={<h2 className="text-sm font-semibold">رسالة اليوم</h2>}
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => void share()}
-            className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
-          >
-            أرسِل
-          </button>
-          <button onClick={() => void copy()} className={qGhost}>
+          {circle.group_link ? (
+            <button
+              onClick={toGroup}
+              className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+            >
+              انسخ وافتح المجموعة
+            </button>
+          ) : (
+            <button
+              onClick={() => void share()}
+              className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+            >
+              أرسِل
+            </button>
+          )}
+
+          <button onClick={copy} className={qGhost}>
             {copied ? "نُسخت" : "انسخ"}
           </button>
+
           {circle.group_link && (
-            <a
-              href={circle.group_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${qGhost} ms-auto`}
-            >
-              افتح المجموعة
-            </a>
+            <button onClick={() => void share()} className={`${qGhost} ms-auto`}>
+              واتساب آخر
+            </button>
           )}
         </div>
       }
@@ -384,8 +396,11 @@ function DayMessage({
         {text}
       </div>
       <p className="text-[11px] leading-relaxed text-q-faint">
-        «أرسِل» يفتح واتساب ومعه الرسالة، فتختار المجموعة — ولا يُرسلها البرنامج
-        وحده، فواتساب لا يأذن بذلك لرابط مجموعة.
+        {circle.group_link
+          ? copied
+            ? "نُسخت الرسالة — الصقها في المجموعة."
+            : "تُنسخ الرسالة وتُفتح المجموعةُ معًا، فلا يبقى إلّا اللصق. وواتساب لا يأذن لبرنامجٍ أن يكتب في مجموعةٍ بعينها."
+          : "ضع رابط مجموعة الحلقة في الإعدادات ليفتحها هذا الزرّ مباشرةً. وحتى ذلك يفتح «أرسِل» واتساب ومعه الرسالة لتختار المجموعة."}
       </p>
     </Modal>
   );
