@@ -362,32 +362,17 @@ function DayMessage({
       onClose={onClose}
       title={<h2 className="text-sm font-semibold">رسالة اليوم</h2>}
       footer={
-        <div className="flex flex-wrap items-center gap-2">
-          {circle.group_link ? (
-            <button
-              onClick={toGroup}
-              className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
-            >
-              انسخ وافتح المجموعة
-            </button>
-          ) : (
-            <button
-              onClick={() => void share()}
-              className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
-            >
-              أرسِل
-            </button>
-          )}
-
-          <button onClick={copy} className={qGhost}>
-            {copied ? "نُسخت" : "انسخ"}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => (circle.group_link ? toGroup() : void share())}
+            className="rounded-xl bg-q-ok px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+          >
+            إرسال
           </button>
 
-          {circle.group_link && (
-            <button onClick={() => void share()} className={`${qGhost} ms-auto`}>
-              واتساب آخر
-            </button>
-          )}
+          <button onClick={copy} className={qGhost}>
+            {copied ? "نُسخت" : "نسخ"}
+          </button>
         </div>
       }
     >
