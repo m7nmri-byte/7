@@ -199,6 +199,9 @@ function fold(text: string): string {
 
 const FOLDED = SURAHS.map((s) => fold(s.name));
 
+/** الأسماءُ مجرّدةً من «ال»: فمن كتب «ف» أراد الفاتحة والفرقان */
+const BARE = FOLDED.map((n) => (n.startsWith("ال") ? n.slice(2).trim() : n));
+
 /**
  * رقمُ السورة من اسمٍ مكتوب بخطّ اليد.
  *
@@ -207,21 +210,20 @@ const FOLDED = SURAHS.map((s) => fold(s.name));
  * موضعِ حفظٍ أسوأ من لا شيء.
  */
 /**
- * كلُّ ما يُشبه ما كُتب، مرتَّبًا: ما بدأ به أوّلًا ثمّ ما تضمّنه.
- * وهذه للقائمة المعروضة، بخلاف findSurah الذي لا يُعطي إلّا
- * الواحدَ المتعيِّن — فالقائمة تعرض ما يحتمل، والاختيار يُعيّن.
+ * ما بدأ بما كُتب — باسمه أو بمجرَّده من «ال».
+ *
+ * ولا تُعرض قائمةٌ قبل أن يُكتب حرف: مئةٌ وأربع عشرة سورةً
+ * تُمرَّر عنتٌ، وأوّلُ حرفٍ يكفي لِما يُراد.
  */
 export function matchSurahs(text: string): number[] {
   const f = fold(text);
-  if (!f) return SURAHS.map((_, i) => i + 1);
+  if (!f) return [];
 
-  const starts: number[] = [];
-  const inside: number[] = [];
+  const out: number[] = [];
   FOLDED.forEach((n, i) => {
-    if (n.startsWith(f)) starts.push(i + 1);
-    else if (n.includes(f)) inside.push(i + 1);
+    if (n.startsWith(f) || BARE[i].startsWith(f)) out.push(i + 1);
   });
-  return [...starts, ...inside];
+  return out;
 }
 
 export function findSurah(text: string): number | null {

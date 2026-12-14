@@ -1,6 +1,6 @@
 import type { Day, Track } from "./types";
 import type { Spot } from "./quran";
-import { next, valid } from "./quran";
+import { valid } from "./quran";
 
 /**
  * المدى: من أين إلى أين.
@@ -72,41 +72,24 @@ export function rangeValues(
   };
 }
 
-/* ===================== الاقتراح ===================== */
+/* ===================== ما سبق ===================== */
 
 /**
- * آخرُ موضعٍ بلغه الطالب في هذا الجانب قبل هذا اليوم.
- * يُؤخذ من آخر يومٍ سُجّل فيه مدًى، لا من اليوم السابق مباشرةً —
- * فقد يغيب الطالب أيامًا ثم يعود، ويبقى وقوفُه حيث وقف.
+ * آخرُ يومٍ دُوّن فيه هذا الجانب قبل هذا اليوم.
+ *
+ * لا اليومُ السابقُ مباشرةً: فقد يغيب الطالب أيامًا ثمّ يعود،
+ * ويبقى آخرُ ما سمّعه هو آخرَ ما سمّع. ومنه يُعرف أين وقف.
  */
-export function lastStop(
+export function lastSession(
   days: Day[],
   studentId: string,
   track: Track,
   beforeDay: string,
-  /**
-   * أين وصل حفظُه قبل أن يدخل النظام.
-   *
-   * مَن التحق وقد حفظ نصف المصحف لا يُقترح عليه أن يبدأ من
-   * الفاتحة. فإذا خلا سجلّه رُجع إلى ما كتبه المعلّم في بياناته،
-   * ثمّ لا يُرجع إليه بعد أوّل يومٍ يُسجَّل — فالسجلّ أصدق.
-   */
-  fallback: Spot | null = null,
-): Spot | null {
+): Day | null {
   const mine = days
     .filter((d) => d.student_id === studentId && d.day < beforeDay)
     .sort((a, b) => b.day.localeCompare(a.day));
 
-  for (const d of mine) {
-    const r = readRange(d, track);
-    if (valid(r.to)) return r.to;
-    if (valid(r.from)) return r.from;
-  }
-  return valid(fallback) ? fallback : null;
-}
-
-/** البداية المقترحة: ما بعد آخر وقوف، وإلّا أوّل المصحف */
-export function suggestFrom(stop: Spot | null): Spot {
-  if (valid(stop)) return next(stop) ?? stop;
-  return { s: 1, a: 1 };
+  for (const d of mine) if (valid(readRange(d, track).from)) return d;
+  return null;
 }

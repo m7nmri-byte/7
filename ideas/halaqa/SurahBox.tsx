@@ -8,28 +8,23 @@ import { qField } from "./ui";
  * اسمُ سورةٍ يُكتب، وقائمةٌ تُفتح مظلَّلةً على موضعها.
  *
  * كانت قائمةَ المتصفّح (datalist): تُفتح من الفاتحة مهما كان
- * المكتوب، لا يُظلَّل فيها شيء، ولا تُمرَّر إلى موضعك — فمن أراد
- * المرسلات في الجوال مرَّر مئةً وستًّا وسبعين سطرًا.
+ * المكتوب، لا يُظلَّل فيها شيء، ولا تُمرَّر إلى موضعك.
  *
- * فصارت قائمةً نملكها: تُفتح على السورة التي في الحقل، وإن كان
- * فارغًا فعلى السورة التي يُرجَّح أن تُطلب — ورْدُ أمس في «من»،
- * وسورةُ «من» في «إلى». مظلَّلةً مُمرَّرًا إليها، يكفيها Enter.
- *
- * وما يُكتب يُرشِّح القائمة: «واق» تُبقي الواقعة.
+ * فصارت قائمةً نملكها، ولا تُفتح إلّا بعد أوّل حرف: «ف» تُبقي
+ * الفاتحة والفرقان وفاطر — تُطابق الاسمَ ومجرَّدَه من «ال».
+ * وأوّلُها مظلَّل، يكفيه Enter. ولا تُعرض مئةٌ وأربع عشرة سورةً
+ * لمن لم يكتب شيئًا بعد.
  */
 export function SurahBox({
   value,
   onPick,
   placeholder,
   size = "py-2 text-sm",
-  /** سورةٌ تُظلَّل حين يكون الحقل فارغًا — ترجيحٌ لا ملء */
-  hint,
 }: {
   value: number | null;
   onPick: (s: number | null) => void;
   placeholder: string;
   size?: string;
-  hint?: number | null;
 }) {
   const listId = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -45,20 +40,11 @@ export function SurahBox({
   /** ما يُعرض: كلُّ السور إن لم يُكتب شيء، وإلّا ما يُشبه المكتوب */
   const options = matchSurahs(typed ?? "");
 
-  /** المظلَّل: ما في الحقل، فإن خلا فالمرجَّح، فإن لم يكن فأوّلُ القائمة */
-  const focused = value ?? hint ?? null;
-
   /** يُمرَّر إلى المظلَّل كلّما تحرّك أو فُتحت القائمة */
   useEffect(() => {
     if (!open) return;
     activeRef.current?.scrollIntoView({ block: "center" });
   }, [open, active]);
-
-  const show = () => {
-    const at = options.indexOf(focused ?? 0);
-    setActive(at >= 0 ? at : 0);
-    setOpen(true);
-  };
 
   const choose = (s: number) => {
     setTyped(null);
@@ -73,13 +59,11 @@ export function SurahBox({
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
-        onFocus={show}
-        onClick={show}
         onChange={(e) => {
           const v = e.target.value;
           setTyped(v);
           setActive(0);
-          setOpen(true);
+          setOpen(Boolean(v.trim()));
           const hit = findSurah(v);
           if (hit) {
             if (hit !== value) onPick(hit);
@@ -89,11 +73,8 @@ export function SurahBox({
         }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (!open) return;
             e.preventDefault();
-            if (!open) {
-              show();
-              return;
-            }
             setActive((i) => {
               const n = options.length;
               return n ? (i + (e.key === "ArrowDown" ? 1 : n - 1)) % n : 0;

@@ -13,10 +13,10 @@ import {
 } from "../types";
 import { patch, putDay, save } from "../db";
 import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
-import { fmtRange, valid } from "../quran";
-import type { Spot } from "../quran";
+import { fmtRange, fmtSpot, valid } from "../quran";
+
 import type { Range } from "../range";
-import { EMPTY, lastStop, rangeKey, rangeValues, readRange } from "../range";
+import { EMPTY, lastSession, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
 import { Empty, qField, qOption } from "../ui";
 
@@ -328,16 +328,21 @@ function StudentRow({
   const kind = record?.kind ?? null;
   const recites = attendance !== null && RECITES.includes(attendance);
 
-  const stops = useMemo(() => {
-    /** ما كتبه المعلّم من موضع حفظه، يُعتمد ما لم يكن له سجلّ */
-    const reached: Spot | null =
-      student.reached_s && student.reached_a ? { s: student.reached_s, a: student.reached_a } : null;
-
-    return {
-      mem: lastStop(days, student.id, "mem", day, reached),
-      rev: lastStop(days, student.id, "rev", day),
-    };
-  }, [days, student.id, day, student.reached_s, student.reached_a]);
+  /**
+   * ما سمّعه آخرَ مرّةٍ في هذا الجانب — يُعرض بجانب اسمه في
+   * اللوح، فيعرف المعلّم من أين يُكمل بلا أن يفتح سجلًّا.
+   */
+  const lastText = (track: Track, before: string) => {
+    const d = lastSession(days, student.id, track, before);
+    if (d) {
+      const r = readRange(d, track);
+      return `${relDay(d.day)}: ${fmtRange(r.from, r.to)}`;
+    }
+    if (track === "mem" && student.reached_s && student.reached_a) {
+      return `عند التحاقه: ${fmtSpot({ s: student.reached_s, a: student.reached_a })}`;
+    }
+    return null;
+  };
 
   const put = async (values: Record<string, unknown>, target = day) => {
     setBusy(true);
@@ -460,8 +465,8 @@ function StudentRow({
           key={`${open}-${day}`}
           track={open}
           value={readRange(record, open)}
-          stop={stops[open]}
           assigned={asg[open]}
+          last={lastText(open, day)}
           stars={record?.stars ?? null}
           note={record?.notes ?? null}
           onStars={(n) => void put({ stars: n })}
@@ -500,7 +505,7 @@ function StudentRow({
               compact
               label={TRACK_LABEL[morrowTrack]}
               value={readRange(tomorrow, morrowTrack, true)}
-              stop={readRange(record, morrowTrack).to ?? stops[morrowTrack]}
+              last={lastText(morrowTrack, addDays(day, 1))}
               onChange={setRange(morrowTrack, true, addDays(day, 1))}
             />
           )}
@@ -575,7 +580,7 @@ function Chip({
 function TrackPanel({
   track,
   value,
-  stop,
+  last,
   assigned,
   stars,
   note,
@@ -587,7 +592,7 @@ function TrackPanel({
 }: {
   track: Track;
   value: Range;
-  stop: Spot | null;
+  last: string | null;
   assigned: Range;
   stars: number | null;
   note: string | null;
@@ -598,6 +603,7 @@ function TrackPanel({
   onDrop: () => void;
 }) {
   const done = valid(value.from);
+  const [writing, setWriting] = useState(Boolean(note));
 
   return (
     <div className="mt-3 flex flex-col gap-3 rounded-lg bg-q-raised/50 p-3">
@@ -605,7 +611,7 @@ function TrackPanel({
         key={rangeKey(value)}
         label={TRACK_LABEL[track]}
         value={value}
-        stop={stop}
+        last={last}
         onChange={onChange}
       />
 
@@ -620,18 +626,21 @@ function TrackPanel({
 
       <Stars value={stars} onPick={onStars} />
 
-      <input
-        key={`note-${note ?? ""}`}
-        defaultValue={note ?? ""}
-        onBlur={(e) => {
-          const v = e.target.value.trim();
-          if (v === (note ?? "").trim()) return;
-          onNote(v || null);
-        }}
-        placeholder="ملاحظة"
-        spellCheck={false}
-        className={`${qField} py-2 text-xs`}
-      />
+      {writing && (
+        <input
+          autoFocus={!note}
+          key={`note-${note ?? ""}`}
+          defaultValue={note ?? ""}
+          onBlur={(e) => {
+            const v = e.target.value.trim();
+            if (v === (note ?? "").trim()) return;
+            onNote(v || null);
+          }}
+          placeholder="ملاحظة"
+          spellCheck={false}
+          className={`${qField} py-2 text-xs`}
+        />
+      )}
 
       <div className="flex items-center gap-2">
         <button
@@ -640,6 +649,22 @@ function TrackPanel({
           className="rounded-lg bg-q-ok px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-85"
         >
           ✓
+        </button>
+
+        {/* الملاحظةُ اختياريّة، فلا تشغل حقلًا حتى تُطلب */}
+        <button
+          onClick={() => setWriting((v) => !v)}
+          aria-label="ملاحظة"
+          className={
+            "rounded-lg border px-3 py-2 transition-colors " +
+            (note || writing
+              ? "border-q-line bg-q-raised text-q-text"
+              : "border-q-line text-q-faint hover:text-q-text")
+          }
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20.5V17L15 6l3.5 3.5L7.5 20.5zM14 7.2l3 3" />
+          </svg>
         </button>
 
         {/* النقرُ لا يُخرج التركيز من الحقل، فلا يُحفظ ما كُتب ثمّ يُمحى */}
@@ -661,8 +686,7 @@ function TrackPanel({
 /** خمسُ نجوم: تُقرأ بلمحةٍ وتُكتب بلمسة، وتُمحى بنقر النجمة نفسِها */
 function Stars({ value, onPick }: { value: number | null; onPick: (n: number | null) => void }) {
   return (
-    <div className="flex items-center gap-1">
-      <span className="me-1 text-[11px] text-q-faint">التقدير</span>
+    <div className="flex items-center justify-center gap-1 py-1">
       {[1, 2, 3, 4, 5].map((n) => {
         const on = (value ?? 0) >= n;
         return (
@@ -670,7 +694,7 @@ function Stars({ value, onPick }: { value: number | null; onPick: (n: number | n
             key={n}
             onClick={() => onPick(value === n ? null : n)}
             aria-label={`${n} من 5`}
-            className="px-0.5 text-lg leading-none transition-colors"
+            className="px-1 text-3xl leading-none transition-colors"
             style={{ color: on ? "var(--q-accent)" : "var(--q-line)" }}
           >
             ★
