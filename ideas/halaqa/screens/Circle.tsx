@@ -323,8 +323,6 @@ function StudentRow({
   /** لوحُ الغد مفتوح، وفيه جانبُه المفتوح */
   const [morrow, setMorrow] = useState(false);
   const [morrowTrack, setMorrowTrack] = useState<Track | null>(null);
-  /** فُتحت الأربعةُ لتبديل حضورٍ سُجّل */
-  const [picking, setPicking] = useState(false);
 
   const attendance = record?.attendance ?? null;
   const kind = record?.kind ?? null;
@@ -385,7 +383,7 @@ function StudentRow({
       </div>
 
       {/* الأربعةُ لا تُعرض إلّا قبل التسجيل أو حين يُراد التبديل */}
-      {(!attendance || picking) && (
+      {!attendance && (
         <div className="mt-2 flex max-w-md gap-1.5">
           {ATTENDANCE_ORDER.map((a) => {
             const on = attendance === a;
@@ -393,10 +391,7 @@ function StudentRow({
               <button
                 key={a}
                 disabled={busy}
-                onClick={() => {
-                  void put({ attendance: on ? null : a });
-                  setPicking(false);
-                }}
+                onClick={() => void put({ attendance: on ? null : a })}
                 className={
                   "flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors " +
                   (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
@@ -415,10 +410,13 @@ function StudentRow({
        * والحضورُ وحده مصمتُ اللون — فالعينُ تقع عليه أوّلًا،
        * والجانبان خفيفان لا يُزاحمانه ولا يُشبهانه.
        */}
-      {attendance && !picking && (
+      {attendance && (
         <div className="mt-2 flex items-center gap-1.5 border-t border-q-line pt-2">
+          {/* ضغطةٌ ثانيةٌ تمحو التأشير، فتعود الأربعةُ من نفسها */}
           <button
-            onClick={() => setPicking(true)}
+            disabled={busy}
+            onClick={() => void put({ attendance: null })}
+            aria-label={`امحُ ${ATTENDANCE[attendance]}`}
             className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-85"
             style={{ backgroundColor: ATTENDANCE_TONE[attendance] }}
           >
