@@ -157,17 +157,14 @@ function SurahBox({
         setTyped(v);
         const hit = findSurah(v);
         if (hit) {
-          setTyped(null);
-          onPick(hit);
+          if (hit !== surah) onPick(hit);
         } else if (!v.trim()) {
           onPick(null);
         }
       }}
       onBlur={() => {
-        if (typed !== null && !findSurah(typed)) {
-          if (!typed.trim()) onPick(null);
-          setTyped(null);
-        }
+        // ما عُرف يُعرض باسمه التامّ، وما لم يُعرف يبقى كما كُتب وعليه العلامة
+        if (typed !== null && (!typed.trim() || findSurah(typed))) setTyped(null);
       }}
       className={`${qField} ${size} min-w-0 ${unknown ? "border-q-warn" : ""}`}
       aria-label={placeholder}

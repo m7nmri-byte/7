@@ -40,17 +40,13 @@ export function SpotField({
             setTyped(v);
             const hit = findSurah(v);
             if (hit) {
-              setTyped(null);
-              onChange({ s: hit, a: value?.a ?? 0 });
+              if (hit !== value?.s) onChange({ s: hit, a: value?.a ?? 0 });
             } else if (!v.trim()) {
               onChange(null);
             }
           }}
           onBlur={() => {
-            if (typed !== null && !findSurah(typed)) {
-              if (!typed.trim()) onChange(null);
-              setTyped(null);
-            }
+            if (typed !== null && (!typed.trim() || findSurah(typed))) setTyped(null);
           }}
           className={`${qField} py-2 text-sm ${unknown ? "border-q-warn" : ""}`}
           aria-label={`${label} — السورة`}

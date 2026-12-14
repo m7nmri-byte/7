@@ -36,9 +36,14 @@ export function readRange(day: Day | null, track: Track, assigned = false): Rang
   const fa = row[c.fa];
   const ts = row[c.ts];
   const ta = row[c.ta];
+  /*
+   * السورةُ تُحفظ ولو لم تُكتب آيتها بعد: فهي تُختار أوّلًا ثمّ
+   * تُكتب الآية. ولو أُسقطت هنا لمُحيت من الحقل بعد اختيارها.
+   * والموضعُ الناقص (a = 0) لا يجوز valid() فلا يُعرض ولا يُعدّ.
+   */
   return {
-    from: fs && fa ? { s: fs, a: fa } : null,
-    to: ts && ta ? { s: ts, a: ta } : null,
+    from: fs ? { s: fs, a: fa ?? 0 } : null,
+    to: ts ? { s: ts, a: ta ?? 0 } : null,
   };
 }
 
@@ -49,10 +54,10 @@ export function rangeValues(
 ): Record<string, number | null> {
   const c = cols(track, assigned);
   return {
-    [c.fs]: range.from?.s ?? null,
-    [c.fa]: range.from?.a ?? null,
-    [c.ts]: range.to?.s ?? null,
-    [c.ta]: range.to?.a ?? null,
+    [c.fs]: range.from?.s || null,
+    [c.fa]: range.from?.a || null,
+    [c.ts]: range.to?.s || null,
+    [c.ta]: range.to?.a || null,
   };
 }
 
