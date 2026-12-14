@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ayahCount, fmtRange, surahName, valid } from "./quran";
+import { ayahCount, fmtRange, valid } from "./quran";
 import type { Spot } from "./quran";
 import type { Range } from "./range";
 import { sameRange, sameSpot, suggestFrom } from "./range";
@@ -14,6 +14,10 @@ import { qField } from "./ui";
  * تكتب «واق» فتُقترح الواقعة، وتكتب الآية رقمًا. وما يُكتب يبقى
  * في الحقل حتى تُغادر الحقول كلّها، فيُرفع مرّةً واحدة — ولا
  * يُرسَل كلُّ حرفٍ فيعود ليمحو ما تحت يدك.
+ *
+ * ولا أزرارَ معونةٍ تحت الحقول: كانت «تابِع من كذا» و«إلى آخر
+ * السورة» و«امسح» — ثلاثةٌ تُقرأ قبل أن يُكتب حرف. والمعونةُ
+ * صارت في القائمة نفسها: تُفتح مظلَّلةً على الموضع المرجَّح.
  *
  * و«إلى» تُملأ بنفس «من» بالضبط حين تُكتب: فأكثرُ الوِرد في
  * سورةٍ واحدة، والغالبُ أن يُعدَّل رقمُ الآية وحده. فإن حرّرتَها
@@ -51,13 +55,6 @@ export function RangeField({
     onChange(range);
   };
 
-  /** زرُّ مقترَحٍ أو مسحٍ: يُكتب ويُرفع في الحال، فلا انتظار لمغادرة */
-  const commit = (next: Range) => {
-    setRange(next);
-    sent.current = next;
-    onChange(next);
-  };
-
   /** «من» تجرّ «إلى» ما دامت تابعةً لها ولم تُحرَّر بيدٍ */
   const setFrom = (next: Spot | null) =>
     setRange((r) => ({
@@ -65,9 +62,8 @@ export function RangeField({
       to: !r.to || sameSpot(r.to, r.from) ? next : r.to,
     }));
 
-  const suggestion = suggestFrom(stop);
-  const canContinue = !valid(from);
-  const atEnd = Boolean(from?.s && to?.s === from.s && to.a === ayahCount(from.s));
+  /** السورةُ المرجَّحة لقائمة «من» — ما بعد وقوفه أمس */
+  const likely = stop ? suggestFrom(stop).s : null;
 
   return (
     <div
@@ -80,15 +76,8 @@ export function RangeField({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-[11px] text-q-dim">{label}</span>
 
-        {valid(from) ? (
+        {valid(from) && (
           <span className="text-[11px] font-medium text-q-brand">{fmtRange(from, to)}</span>
-        ) : (
-          canContinue && (
-            <Hint
-              onClick={() => commit({ from: suggestion, to: suggestion })}
-              text={stop ? `تابِع من ${surahName(suggestion.s)} ${suggestion.a}` : "ابدأ من الفاتحة 1"}
-            />
-          )
         )}
       </div>
 
@@ -97,7 +86,7 @@ export function RangeField({
           placeholder="من سورة"
           size={size}
           value={from?.s ?? null}
-          hint={stop?.s ?? null}
+          hint={likely}
           onPick={(s) => setFrom(s ? { s, a: from?.a ?? 0 } : null)}
         />
         <AyahBox
@@ -123,35 +112,7 @@ export function RangeField({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {from?.s && !atEnd && (
-          <Hint
-            onClick={() => commit({ from, to: { s: from.s, a: ayahCount(from.s) } })}
-            text={`إلى آخر ${surahName(from.s)} (${ayahCount(from.s)})`}
-          />
-        )}
-
-        {(from || to) && (
-          <button
-            onClick={() => commit({ from: null, to: null })}
-            className="text-[10px] text-q-faint transition-colors hover:text-q-danger"
-          >
-            امسح
-          </button>
-        )}
-      </div>
     </div>
-  );
-}
-
-function Hint({ text, onClick }: { text: string; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="rounded-md bg-q-raised px-1.5 py-0.5 text-[10px] font-medium text-q-dim transition-colors hover:bg-q-brand-soft hover:text-q-brand"
-    >
-      {text}
-    </button>
   );
 }
 

@@ -494,6 +494,9 @@ function StudentRow({
  * ما دُوّن يُعرض سطرًا واحدًا ومعه «عدّل»، فلا تبقى أربعة حقولٍ
  * مفتوحةً لعشرين طالبًا بعد الفراغ منهم. وما لم يُدوَّن تُفتح
  * حقولُه فورًا — إذ فتحُ الجانب هو طلبُ التدوين.
+ *
+ * والانطواءُ من نفسه حين تُغادر الحقول وقد تمّ المدى: كان له
+ * زرُّ «تمّ» يُضغط، وما تمّ لا يحتاج إقرارًا.
  */
 function TrackLine({
   track,
@@ -509,9 +512,10 @@ function TrackLine({
   onChange: (next: Range) => void;
 }) {
   const done = valid(value.from);
-  const [open, setOpen] = useState(!done);
+  const [editing, setEditing] = useState(false);
+  const open = editing || !done;
 
-  if (done && !open) {
+  if (!open) {
     return (
       <div className="flex items-center gap-2 rounded-lg bg-q-raised px-3 py-1.5">
         <span className="min-w-0 flex-1 truncate text-xs">
@@ -519,7 +523,7 @@ function TrackLine({
           {fmtRange(value.from, value.to)}
         </span>
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => setEditing(true)}
           className="shrink-0 text-[10px] text-q-faint transition-colors hover:text-q-brand"
         >
           عدّل
@@ -529,7 +533,12 @@ function TrackLine({
   }
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-q-raised/50 p-3">
+    <div
+      className="flex flex-col gap-1.5 rounded-lg bg-q-raised/50 p-3"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditing(false);
+      }}
+    >
       <RangeField
         key={rangeKey(value)}
         label={TRACK_LABEL[track]}
@@ -538,24 +547,14 @@ function TrackLine({
         onChange={onChange}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {valid(assigned.from) && !done && (
-          <button
-            onClick={() => onChange(assigned)}
-            className="rounded-md bg-q-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
-          >
-            كما طُلب: {fmtRange(assigned.from, assigned.to)}
-          </button>
-        )}
-        {done && (
-          <button
-            onClick={() => setOpen(false)}
-            className="text-[10px] text-q-faint transition-colors hover:text-q-brand"
-          >
-            تمّ
-          </button>
-        )}
-      </div>
+      {valid(assigned.from) && !done && (
+        <button
+          onClick={() => onChange(assigned)}
+          className="self-start rounded-md bg-q-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+        >
+          كما طُلب: {fmtRange(assigned.from, assigned.to)}
+        </button>
+      )}
     </div>
   );
 }
