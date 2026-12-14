@@ -395,13 +395,7 @@ function DayMessage({
       <div className="whitespace-pre-wrap rounded-xl bg-q-raised p-3 text-xs leading-relaxed text-q-text">
         {text}
       </div>
-      <p className="text-[11px] leading-relaxed text-q-faint">
-        {circle.group_link
-          ? copied
-            ? "نُسخت الرسالة — الصقها في المجموعة."
-            : "تُنسخ الرسالة وتُفتح المجموعةُ معًا، فلا يبقى إلّا اللصق. وواتساب لا يأذن لبرنامجٍ أن يكتب في مجموعةٍ بعينها."
-          : "ضع رابط مجموعة الحلقة في الإعدادات ليفتحها هذا الزرّ مباشرةً. وحتى ذلك يفتح «أرسِل» واتساب ومعه الرسالة لتختار المجموعة."}
-      </p>
+
     </Modal>
   );
 }
