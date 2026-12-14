@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Circle, Day, Student, Track } from "../types";
 import {
   ATTENDANCE,
@@ -65,10 +65,17 @@ export function CircleScreen({
   const index = useMemo(() => byStudentDay(days), [days]);
   const iso = today();
 
-  const roster = useMemo(
-    () => students.filter((s) => s.is_active && circle && s.circle_id === circle.id),
-    [students, circle],
-  );
+  /**
+   * طلّابُ الحلقة، والغائبُ اليومَ في آخرها.
+   *
+   * فالمعلّم يمضي في قائمته من أوّلها، ومن غاب لا عملَ معه —
+   * فلا يُزاحم من ينتظر دوره. وترتيبُ الباقين على حاله.
+   */
+  const roster = useMemo(() => {
+    const mine = students.filter((s) => s.is_active && circle && s.circle_id === circle.id);
+    const absent = (st: Student) => index.get(dayKey(st.id, day))?.attendance === "absent";
+    return [...mine].sort((a, b) => Number(absent(a)) - Number(absent(b)));
+  }, [students, circle, index, day]);
 
   const stopped = useMemo(
     () => students.filter((s) => !s.is_active && circle && s.circle_id === circle.id),
@@ -324,9 +331,31 @@ function StudentRow({
   const [morrow, setMorrow] = useState(false);
   const [morrowTrack, setMorrowTrack] = useState<Track | null>(null);
 
+  const card = useRef<HTMLElement>(null);
+
   const attendance = record?.attendance ?? null;
   const kind = record?.kind ?? null;
   const recites = attendance !== null && RECITES.includes(attendance);
+
+  /**
+   * ما فُتح يُطوى بالضغط في أيّ مكانٍ خارج الصفّ.
+   *
+   * فلا تبقى حقولٌ منسدلةٌ في خلفيّة الشاشة لطالبٍ فُرغ منه،
+   * ولا يُحتاج إلى زرٍّ يُغلقها.
+   */
+  useEffect(() => {
+    if (!open && !morrow) return;
+
+    const outside = (e: PointerEvent) => {
+      if (card.current && !card.current.contains(e.target as Node)) {
+        setOpen(null);
+        setMorrow(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open, morrow]);
 
   /**
    * ما سمّعه آخرَ مرّةٍ في هذا الجانب — يُعرض بجانب اسمه في
@@ -357,20 +386,37 @@ function StudentRow({
   /**
    * المدى يُحفظ، ونوعُ الدرس يتبعه: ما كُتب فيه مدًى فهو جانبٌ
    * قائم، وما فُرّغ رُفع. فلا يُسجَّل جانبٌ بمجرّد فتح خانته.
+   *
+   * وإن لم يبقَ في اليوم تسميعٌ أصلًا ذهب معه تقديرُه وملاحظتُه:
+   * فهما وصفٌ لتسميعٍ كان، ولا يبقى وصفٌ لمعدوم.
    */
-  const setRange = (track: Track, assigned: boolean, target: string) => (r: Range) =>
+  const setRange = (track: Track, assigned: boolean, target: string) => (r: Range) => {
+    if (assigned) {
+      void put(rangeValues(track, true, r), target);
+      return;
+    }
+
+    const other = track === "mem" ? "rev" : "mem";
+    const emptied = !valid(r.from) && !valid(readRange(record, other).from);
+
     void put(
-      assigned
-        ? rangeValues(track, true, r)
-        : { ...rangeValues(track, false, r), kind: withTrack(kind, track, valid(r.from)) },
+      {
+        ...rangeValues(track, false, r),
+        kind: withTrack(kind, track, valid(r.from)),
+        ...(emptied ? { stars: null, notes: null } : {}),
+      },
       target,
     );
+  };
+
+  /** لا تقديرَ لما لم يُسمَّع: النجومُ وصفُ تسميعٍ وقع */
+  const recited = valid(readRange(record, "mem").from) || valid(readRange(record, "rev").from);
 
   const asg = { mem: readRange(record, "mem", true), rev: readRange(record, "rev", true) };
   const hasAssignment = valid(asg.mem.from) || valid(asg.rev.from);
 
   return (
-    <article className="rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
+    <article ref={card} className="rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
       {/*
        * الاسمُ في سطره وحده: لا يُزاحمه زرٌّ فيُقتطع، ولا يُفتح
        * بلمسةٍ عابرةٍ وأنت تُحضّر. وتفصيلُه خلف النقاط الثلاث.
@@ -467,6 +513,7 @@ function StudentRow({
           value={readRange(record, open)}
           assigned={asg[open]}
           last={lastText(open, day)}
+          canRate={recited}
           stars={record?.stars ?? null}
           note={record?.notes ?? null}
           onStars={(n) => void put({ stars: n })}
@@ -582,6 +629,7 @@ function TrackPanel({
   value,
   last,
   assigned,
+  canRate,
   stars,
   note,
   onStars,
@@ -594,6 +642,8 @@ function TrackPanel({
   value: Range;
   last: string | null;
   assigned: Range;
+  /** هل في اليوم تسميعٌ يُقدَّر؟ */
+  canRate: boolean;
   stars: number | null;
   note: string | null;
   onStars: (n: number | null) => void;
@@ -624,7 +674,7 @@ function TrackPanel({
         </button>
       )}
 
-      <Stars value={stars} onPick={onStars} />
+      {canRate && <Stars value={stars} onPick={onStars} />}
 
       {writing && (
         <input

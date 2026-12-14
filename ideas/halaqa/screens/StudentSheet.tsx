@@ -112,7 +112,7 @@ export function StudentSheet({
         <Loading />
       ) : (
         <>
-          <Brief days={days} />
+          <Brief days={days} plan={mine[0]?.body ?? null} />
 
           {/* لوحان: السجلّ في أوّل السطر والخطّة في آخره */}
           <div className="flex items-center gap-2">
@@ -269,11 +269,12 @@ export function StudentSheet({
 }
 
 /**
- * لمحةٌ تكفي: كم حضر وكم غاب، وآخرُ ما سمّع متى وما هو.
- * وما وراء ذلك خلف لوحَي «الحفظ والمراجعة» و«الخطّة» — فمن فتح
- * صفحةَ طالبٍ أراد أن يعرف حالَه، لا أن يقرأ سجلَّ سنة.
+ * لمحةٌ تكفي: كم حضر وكم غاب، وآخرُ ما سمّع متى وما هو، وخطّتُه
+ * الحاليّة تحتها. وما وراء ذلك خلف لوحَي «الحفظ والمراجعة»
+ * و«الخطّة» — فمن فتح صفحةَ طالبٍ أراد أن يعرف حالَه، لا أن
+ * يقرأ سجلَّ سنة.
  */
-function Brief({ days }: { days: Day[] }) {
+function Brief({ days, plan }: { days: Day[]; plan: string | null }) {
   const sum = tally(days, days.length);
   const rate = attendanceRate(days);
   const last = lastRecited(days);
@@ -282,7 +283,20 @@ function Brief({ days }: { days: Day[] }) {
 
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-q-raised p-3">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+      {/* الخطّةُ أوّلًا: هي ما يُعمل عليه، ثمّ حضورُه، ثمّ آخرُ ما سمّع */}
+      {plan && (
+        <div className="text-xs leading-relaxed">
+          <span className="text-q-faint">الخطّة </span>
+          <span className="line-clamp-3 whitespace-pre-wrap">{plan}</span>
+        </div>
+      )}
+
+      <div
+        className={
+          "flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs " +
+          (plan ? "border-t border-q-line pt-2" : "")
+        }
+      >
         {rate !== null && (
           <span className="font-bold">
             الحضور <span className="mark">{pct(rate)}</span>

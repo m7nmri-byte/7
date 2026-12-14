@@ -93,6 +93,24 @@ export async function putDay(studentId: string, day: string, values: Record<stri
   if (error) throw fail(error.message);
 }
 
+/**
+ * مسحٌ بالجملة — لـ«مسح سجلّ الحلقة» في الإعدادات.
+ *
+ * تُفرَّغ أعمدةٌ من أيّام طلّابٍ بأعيانهم، أو تُحذف صفوفُهم.
+ * ولا يُنادى بقائمةٍ فارغة: `in()` على لا شيءٍ يمسّ كلَّ شيء.
+ */
+export async function clearDays(studentIds: string[], values: Record<string, unknown>) {
+  if (!studentIds.length) return;
+  const { error } = await supabase.from("hal_days").update(values).in("student_id", studentIds);
+  if (error) throw fail(error.message);
+}
+
+export async function dropRows(table: string, column: string, ids: string[]) {
+  if (!ids.length) return;
+  const { error } = await supabase.from(table).delete().in(column, ids);
+  if (error) throw fail(error.message);
+}
+
 /** الخطّة تُضاف ولا تُعدَّل — فيبقى ما قبلها سجلًّا */
 export async function addPlan(studentId: string, body: string) {
   const { error } = await supabase.from("hal_plans").insert({ student_id: studentId, body });

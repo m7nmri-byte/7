@@ -200,7 +200,8 @@ function fold(text: string): string {
 const FOLDED = SURAHS.map((s) => fold(s.name));
 
 /** الأسماءُ مجرّدةً من «ال»: فمن كتب «ف» أراد الفاتحة والفرقان */
-const BARE = FOLDED.map((n) => (n.startsWith("ال") ? n.slice(2).trim() : n));
+const bare = (n: string) => (n.startsWith("ال") ? n.slice(2).trim() : n);
+const BARE = FOLDED.map(bare);
 
 /**
  * رقمُ السورة من اسمٍ مكتوب بخطّ اليد.
@@ -216,23 +217,32 @@ const BARE = FOLDED.map((n) => (n.startsWith("ال") ? n.slice(2).trim() : n));
  * تُمرَّر عنتٌ، وأوّلُ حرفٍ يكفي لِما يُراد.
  */
 export function matchSurahs(text: string): number[] {
-  const f = fold(text);
+  const typed = fold(text);
+  const f = bare(typed);
+  /** «ال» وحدها ليست حرفًا من اسمٍ، فلا تفتح قائمةً بخمسٍ وثمانين */
   if (!f) return [];
 
   const out: number[] = [];
   FOLDED.forEach((n, i) => {
-    if (n.startsWith(f) || BARE[i].startsWith(f)) out.push(i + 1);
+    if (n.startsWith(typed) || BARE[i].startsWith(f)) out.push(i + 1);
   });
   return out;
 }
 
 export function findSurah(text: string): number | null {
-  const f = fold(text);
+  const typed = fold(text);
+  const f = bare(typed);
   if (!f) return null;
 
-  const exact = FOLDED.indexOf(f);
+  const exact = FOLDED.indexOf(typed);
   if (exact >= 0) return exact + 1;
 
-  const starts = FOLDED.map((n, i) => (n.startsWith(f) ? i + 1 : 0)).filter(Boolean);
+  /** «فاتحة» كـ«الفاتحة»: التعريفُ لا يُفرَّق به بين اسمين */
+  const exactBare = BARE.indexOf(f);
+  if (exactBare >= 0) return exactBare + 1;
+
+  const starts = FOLDED.map((n, i) =>
+    n.startsWith(typed) || BARE[i].startsWith(f) ? i + 1 : 0,
+  ).filter(Boolean);
   return starts.length === 1 ? starts[0] : null;
 }
