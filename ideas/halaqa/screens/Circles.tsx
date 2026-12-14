@@ -92,6 +92,20 @@ export function Circles({
                 </button>
               </div>
 
+              <input
+                defaultValue={c.group_link ?? ""}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v === (c.group_link ?? "")) return;
+                  void patch("hal_circles", c.id, { group_link: v || null }).then(onChanged);
+                }}
+                dir="ltr"
+                inputMode="url"
+                placeholder="رابط مجموعة واتساب"
+                spellCheck={false}
+                className="mark w-full truncate rounded-lg bg-transparent px-1 py-0.5 text-[11px] text-q-faint outline-none transition-colors hover:bg-q-raised focus:bg-q-raised"
+              />
+
               {teachers.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="me-1 text-[10px] text-q-faint">معلّموها</span>

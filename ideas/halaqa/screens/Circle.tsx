@@ -18,7 +18,9 @@ import { fmtRange, fmtSpot, valid } from "../quran";
 import type { Range } from "../range";
 import { EMPTY, lastSession, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
-import { AddRow, Empty, qField, qOption } from "../ui";
+import { AddRow, Empty, qField, qGhost, qOption } from "../ui";
+import { Modal } from "../Modal";
+import { dayReport } from "../report";
 
 /** زرُّ خطوةٍ في شريط اليوم: صغيرٌ ويُصاب */
 const qStep =
@@ -39,6 +41,7 @@ const qStep =
 export function CircleScreen({
   circle,
   circles,
+  teachers,
   students,
   days,
   day,
@@ -49,6 +52,8 @@ export function CircleScreen({
 }: {
   circle: Circle | null;
   circles: Circle[];
+  /** معلّمو الحلقة المعروضة، نصًّا — يُكتبون في رسالة اليوم */
+  teachers: string;
   /** الطلّاب كلُّهم — الشاشةُ تفرز حلقتَها وموقوفيها بنفسها */
   students: Student[];
   days: Day[];
@@ -60,6 +65,7 @@ export function CircleScreen({
 }) {
   const [q, setQ] = useState("");
   const [showStopped, setShowStopped] = useState(false);
+  const [report, setReport] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
   const index = useMemo(() => byStudentDay(days), [days]);
@@ -160,9 +166,24 @@ export function CircleScreen({
           </button>
         )}
 
-        <span className="shrink-0 ps-1 pe-0.5 text-[11px] text-q-faint">
+        <span className="shrink-0 ps-1 text-[11px] text-q-faint">
           <span className="mark">{num(marked)}</span>/<span className="mark">{num(roster.length)}</span>
         </span>
+
+        {/* رسالةُ اليوم للمجموعة — تُجهَّز وتُقرأ قبل أن تُرسل */}
+        <button onClick={() => setReport(true)} aria-label="رسالة اليوم" className={qStep}>
+          <svg
+            viewBox="0 0 24 24"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20.5 3.5 10 14M20.5 3.5l-6.5 17-3.5-6.5L4 10.5z" />
+          </svg>
+        </button>
       </div>
 
       {searchable && (
@@ -230,6 +251,17 @@ export function CircleScreen({
         }}
       />
 
+      {report && circle && (
+        <DayMessage
+          circle={circle}
+          teachers={teachers}
+          students={roster}
+          index={index}
+          day={day}
+          onClose={() => setReport(false)}
+        />
+      )}
+
       {stopped.length > 0 && (
         <div className="flex flex-col gap-2">
           <button onClick={() => setShowStopped((v) => !v)} className={`${qOption(showStopped)} self-start`}>
@@ -259,6 +291,103 @@ export function CircleScreen({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * رسالةُ اليوم لمجموعة الحلقة.
+ *
+ * ورابطُ المجموعة في واتساب دعوةٌ للانضمام لا بابًا تُرسَل منه
+ * رسالة، ولا يُتيح واتساب لبرنامجٍ أن يكتب في مجموعةٍ بعينها.
+ * فتُجهَّز الرسالة هنا وتُقرأ، ثمّ تُشارَك فيختار المعلّم
+ * المجموعة — أو تُنسخ ويُفتح بابُها.
+ */
+function DayMessage({
+  circle,
+  teachers,
+  students,
+  index,
+  day,
+  onClose,
+}: {
+  circle: Circle;
+  teachers: string;
+  students: Student[];
+  index: Map<string, Day>;
+  day: string;
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const text = useMemo(() => {
+    const mine = new Map<string, Day>();
+    for (const s of students) {
+      const d = index.get(dayKey(s.id, day));
+      if (d) mine.set(s.id, d);
+    }
+    return dayReport({ circle: circle.name, teachers, students, days: mine, day });
+  }, [circle.name, teachers, students, index, day]);
+
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch {
+        /* أُلغيت المشاركة */
+      }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* مُنع النسخ */
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={<h2 className="text-sm font-semibold">رسالة اليوم</h2>}
+      footer={
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => void share()}
+            className="rounded-xl bg-q-ok px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+          >
+            أرسِل
+          </button>
+          <button onClick={() => void copy()} className={qGhost}>
+            {copied ? "نُسخت" : "انسخ"}
+          </button>
+          {circle.group_link && (
+            <a
+              href={circle.group_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${qGhost} ms-auto`}
+            >
+              افتح المجموعة
+            </a>
+          )}
+        </div>
+      }
+    >
+      {/* النصُّ بخطّ النظام لا بخطّ الآلة: هو رسالةٌ تُقرأ */}
+      <div className="whitespace-pre-wrap rounded-xl bg-q-raised p-3 text-xs leading-relaxed text-q-text">
+        {text}
+      </div>
+      <p className="text-[11px] leading-relaxed text-q-faint">
+        «أرسِل» يفتح واتساب ومعه الرسالة، فتختار المجموعة — ولا يُرسلها البرنامج
+        وحده، فواتساب لا يأذن بذلك لرابط مجموعة.
+      </p>
+    </Modal>
   );
 }
 

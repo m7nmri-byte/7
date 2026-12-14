@@ -150,6 +150,7 @@ export default function HalaqaView() {
               <CircleScreen
                 circle={circle}
                 circles={circleList}
+                teachers={onDuty}
                 students={studentList}
                 days={dayList}
                 day={day}

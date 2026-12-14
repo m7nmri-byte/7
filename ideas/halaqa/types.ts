@@ -7,6 +7,8 @@ export type Settings = {
 export type Circle = {
   id: string;
   name: string;
+  /** رابطُ مجموعتها في واتساب — يُفتح بعد تجهيز رسالة اليوم */
+  group_link: string | null;
   notes: string | null;
   is_active: boolean;
   sort_order: number;
