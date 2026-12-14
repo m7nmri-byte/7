@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Circle, Day, Student, Track } from "../types";
 import {
   ATTENDANCE,
@@ -21,7 +21,11 @@ import type { Spot } from "../quran";
 import type { Range } from "../range";
 import { EMPTY, lastStop, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
-import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
+import { Empty, qField, qOption } from "../ui";
+
+/** زرُّ خطوةٍ في شريط اليوم: صغيرٌ ويُصاب */
+const qStep =
+  "shrink-0 rounded-lg px-2.5 py-1 text-q-dim transition-colors hover:bg-q-raised hover:text-q-text";
 
 /**
  * الحلقة — التحضيرُ والتسجيلُ في مكانٍ واحد.
@@ -59,6 +63,7 @@ export function CircleScreen({
 }) {
   const [q, setQ] = useState("");
   const [showStopped, setShowStopped] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
 
   const index = useMemo(() => byStudentDay(days), [days]);
   const iso = today();
@@ -98,39 +103,60 @@ export function CircleScreen({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
-        <button onClick={() => setDay(addDays(day, -1))} className={qQuiet} aria-label="اليوم السابق">
+      {/*
+       * شريطُ اليوم سطرٌ واحد نحيف: سهمان، والتاريخُ نصٌّ يُضغط
+       * فيُفتح تقويمُ الجهاز. كان صندوقًا بسطرين وحقلِ تاريخٍ
+       * ظاهرٍ دائمًا — ومساحةٌ تُؤخذ كلَّ يومٍ من الشاشة الأولى.
+       */}
+      <div className="flex items-center gap-1 rounded-xl border border-q-line bg-q-surface px-1.5 py-1">
+        <button onClick={() => setDay(addDays(day, -1))} className={qStep} aria-label="اليوم السابق">
           ›
         </button>
 
-        <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-bold">
-            {relDay(day)}
-            {isFuture(day) && <span className="ms-2 text-[11px] text-q-warn">يومٌ لم يأتِ</span>}
-          </span>
-          <span className="truncate text-[11px] text-q-faint">
-            {fmtWeekday(day)} · <span className="mark">{fmtDay(day)}</span>
-          </span>
-        </div>
+        <span className="relative min-w-0 flex-1">
+          <button
+            onClick={() => {
+              const el = picker.current;
+              if (!el) return;
+              try {
+                el.showPicker();
+              } catch {
+                el.click();
+              }
+            }}
+            className="w-full truncate rounded-lg px-2 py-1 text-start transition-colors hover:bg-q-raised"
+          >
+            <span className="text-sm font-bold">{relDay(day)}</span>
+            <span className="text-[11px] text-q-faint">
+              {" · "}
+              {fmtWeekday(day)} <span className="mark">{fmtDay(day)}</span>
+            </span>
+            {isFuture(day) && <span className="ms-2 text-[11px] text-q-warn">لم يأتِ</span>}
+          </button>
 
-        <button onClick={() => setDay(addDays(day, 1))} className={qQuiet} aria-label="اليوم التالي">
+          {/* تقويمُ الجهاز يُستدعى ولا يُعرض، ويُعلَّق تحت التاريخ نفسه */}
+          <input
+            ref={picker}
+            type="date"
+            value={day}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+            tabIndex={-1}
+            aria-hidden
+            className="pointer-events-none absolute bottom-0 start-0 size-0 opacity-0"
+          />
+          </span>
+
+        <button onClick={() => setDay(addDays(day, 1))} className={qStep} aria-label="اليوم التالي">
           ‹
         </button>
 
-        <input
-          type="date"
-          value={day}
-          onChange={(e) => e.target.value && setDay(e.target.value)}
-          className={`${qField} mark max-w-40`}
-        />
-
         {day !== iso && (
-          <button onClick={() => setDay(iso)} className={qGhost}>
+          <button onClick={() => setDay(iso)} className={`${qStep} px-2 text-xs`}>
             اليوم
           </button>
         )}
 
-        <span className="ms-auto text-[11px] text-q-faint">
+        <span className="shrink-0 ps-1 pe-0.5 text-[11px] text-q-faint">
           <span className="mark">{num(marked)}</span>/<span className="mark">{num(roster.length)}</span>
         </span>
       </div>
