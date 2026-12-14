@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { clearWrite, readCause, useFailures } from "@/lib/failures";
 import { SECTIONS, type SectionKey } from "./nav";
 
@@ -125,7 +126,6 @@ export function FailureBar() {
 
 export const qBtn =
   "rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-40";
-export const qPrimary = `${qBtn} bg-q-brand text-white hover:bg-q-brand-deep`;
 export const qGhost = `${qBtn} border border-q-line bg-q-surface text-q-text hover:bg-q-raised`;
 export const qQuiet = `${qBtn} text-q-dim hover:bg-q-raised hover:text-q-text`;
 export const qDanger = `${qBtn} text-q-danger hover:bg-q-danger/10`;
@@ -154,6 +154,59 @@ export function Card({
   return (
     <div className={`rounded-2xl border border-q-line bg-q-surface p-4 shadow-q-sm ${className}`}>
       {children}
+    </div>
+  );
+}
+
+/**
+ * سطرُ إضافة.
+ *
+ * حقلٌ واحد في ذيل القائمة: يُكتب الاسمُ ويُضغط Enter فيُضاف،
+ * ويبقى الحقلُ مكانه للذي يليه. وزرُّ «أضف» لا يظهر حتى يُكتب
+ * شيء — فلا يُزاحم الحقلَ وهو فارغ.
+ */
+export function AddRow({
+  placeholder,
+  onAdd,
+}: {
+  placeholder: string;
+  onAdd: (value: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    const v = value.trim();
+    if (!v) return;
+    setBusy(true);
+    try {
+      await onAdd(v);
+      setValue("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-dashed border-q-line bg-q-surface/60 px-3 py-2">
+      <span className="shrink-0 text-sm text-q-faint">+</span>
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && void add()}
+        placeholder={placeholder}
+        spellCheck={false}
+        className="min-w-0 flex-1 bg-transparent text-sm text-q-text outline-none placeholder:text-q-faint"
+      />
+      {value.trim() && (
+        <button
+          onClick={() => void add()}
+          disabled={busy}
+          className="shrink-0 rounded-lg bg-q-brand px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-q-brand-deep disabled:opacity-40"
+        >
+          {busy ? "…" : "أضف"}
+        </button>
+      )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { fmtRange, fmtSpot, valid } from "../quran";
 import type { Range } from "../range";
 import { EMPTY, lastSession, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
-import { Empty, qField, qOption } from "../ui";
+import { AddRow, Empty, qField, qOption } from "../ui";
 
 /** زرُّ خطوةٍ في شريط اليوم: صغيرٌ ويُصاب */
 const qStep =
@@ -217,7 +217,18 @@ export function CircleScreen({
       )}
 
       {/* التسجيل حيث التحضير: اسمٌ وEnter، ثمّ الذي يليه */}
-      <AddStudent circleId={circle.id} order={roster.length} onAdded={onChanged} />
+      <AddRow
+        placeholder="اسم طالبٍ جديد"
+        onAdd={async (name) => {
+          await save("hal_students", {
+            circle_id: circle.id,
+            name,
+            is_active: true,
+            sort_order: roster.length,
+          });
+          onChanged();
+        }}
+      />
 
       {stopped.length > 0 && (
         <div className="flex flex-col gap-2">
@@ -246,62 +257,6 @@ export function CircleScreen({
             </div>
           )}
         </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * التسجيل في ذيل القائمة.
- *
- * اسمٌ وحده يكفي — وبقيّةُ بياناته في صفحته، كلُّها اختياريّة.
- * ويبقى الحقلُ مكانَه بعد الحفظ ليُكتب فيه الذي يليه، فالأسماءُ
- * تُسجَّل جملةً في أوّل يوم.
- */
-function AddStudent({
-  circleId,
-  order,
-  onAdded,
-}: {
-  circleId: string;
-  order: number;
-  onAdded: () => void;
-}) {
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const add = async () => {
-    const n = name.trim();
-    if (!n) return;
-    setBusy(true);
-    try {
-      await save("hal_students", { circle_id: circleId, name: n, is_active: true, sort_order: order });
-      setName("");
-      onAdded();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2 rounded-2xl border border-dashed border-q-line bg-q-surface/60 px-4 py-2.5">
-      <span className="shrink-0 text-sm text-q-faint">+</span>
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && void add()}
-        placeholder="اسم طالبٍ جديد"
-        spellCheck={false}
-        className="min-w-0 flex-1 bg-transparent text-sm text-q-text outline-none placeholder:text-q-faint"
-      />
-      {name.trim() && (
-        <button
-          onClick={() => void add()}
-          disabled={busy}
-          className="shrink-0 rounded-lg bg-q-brand px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-q-brand-deep disabled:opacity-40"
-        >
-          {busy ? "…" : "أضف"}
-        </button>
       )}
     </div>
   );
