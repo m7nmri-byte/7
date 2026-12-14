@@ -614,7 +614,7 @@ export const QUESTION_KIND: Record<QuestionKind, string> = {
   long: "نصّ",
   choice: "اختيار واحد",
   multi: "اختيار متعدّد",
-  scale: "مقياس ١–٥",
+  scale: "مقياس 1–5",
   yesno: "نعم / لا",
 };
 

@@ -69,7 +69,7 @@ export function DayCharts({
         <OpenLoops pending={pendingTasks(tasks)} now={now} onResume={onResume} />
       </Card>
 
-      <Card title="أغلقت أم تركت؟ — آخر ٧ أيام">
+      <Card title="أغلقت أم تركت؟ — آخر 7 أيام">
         <Closure tasks={tasks} day={day} />
       </Card>
 

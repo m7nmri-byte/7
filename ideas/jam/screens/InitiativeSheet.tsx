@@ -251,7 +251,7 @@ export function InitiativeSheet({
                 className={jField}
                 value={row.duration_text ?? ""}
                 onChange={(e) => setRow({ ...row, duration_text: e.target.value || null })}
-                placeholder="١٨ أسبوعًا"
+                placeholder="18 أسبوعًا"
               />
             </label>
 

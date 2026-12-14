@@ -46,7 +46,7 @@ export function PeakHours({
   rows.forEach((r) => r.hrs.forEach((m, h) => (colSum[h] += m)));
   const used = colSum.map((m, h) => (m > 0 ? h : -1)).filter((h) => h >= 0);
 
-  if (!used.length) return <Empty msg="لا توجد جلسات تركيز (١٥د فأكثر) بعد" />;
+  if (!used.length) return <Empty msg="لا توجد جلسات تركيز (15د فأكثر) بعد" />;
 
   const totalFocus = colSum.reduce((a, x) => a + x, 0);
 

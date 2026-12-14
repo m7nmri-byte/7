@@ -26,7 +26,7 @@ const since = (days: number) =>
 const JOBS: Job[] = [
   {
     key: "old",
-    label: "حذف الطلبات المنتهية الأقدم من ٩٠ يومًا",
+    label: "حذف الطلبات المنتهية الأقدم من 90 يومًا",
     hint: "تنظيف دوري يبقي النظام سريعًا",
     danger: false,
     count: (o) =>

@@ -490,7 +490,7 @@ export function Strategy({
               >
                 <span className="text-[11px] font-semibold">آخر ربعٍ له قياس</span>
                 <span className="text-[10px] font-normal opacity-80">
-                  القيمة مستوًى قائم يحتوي آخرُها ما قبله — كنسبة الرضا. وجمعها يُخرج ٣٤٠٪
+                  القيمة مستوًى قائم يحتوي آخرُها ما قبله — كنسبة الرضا. وجمعها يُخرج 340٪
                 </span>
               </button>
             </div>

@@ -252,7 +252,7 @@ export function Operational({
               className={jField}
               value={planDraft.label ?? ""}
               onChange={(e) => setPlanDraft({ ...planDraft, label: e.target.value })}
-              placeholder="مثل: خطة ٢٠٢٦"
+              placeholder="مثل: خطة 2026"
             />
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1.5">

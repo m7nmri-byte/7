@@ -21,7 +21,7 @@ export function Closure({ tasks, day }: { tasks: Task[]; day: string }) {
   const totD = data.reduce((a, x) => a + x.done, 0);
   const totI = data.reduce((a, x) => a + x.intr, 0);
   const total = totD + totI;
-  if (!total) return <Empty msg="لا نشاط في آخر ٧ أيام" />;
+  if (!total) return <Empty msg="لا نشاط في آخر 7 أيام" />;
 
   const activeDays = data.filter((x) => x.done + x.intr > 0).length;
   const rate = Math.round((totD / total) * 100);

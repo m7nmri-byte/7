@@ -9,7 +9,7 @@ type Range = "month" | "quarter" | "year" | "all";
 
 const RANGES: [Range, string][] = [
   ["month", "هذا الشهر"],
-  ["quarter", "٩٠ يومًا"],
+  ["quarter", "90 يومًا"],
   ["year", "سنة"],
   ["all", "الكل"],
 ];
