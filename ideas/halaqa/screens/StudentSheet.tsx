@@ -93,7 +93,12 @@ export function StudentSheet({
       onClose={onClose}
       title={
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="truncate text-sm font-bold">{student.name}</h2>
+          <h2 className="flex items-baseline gap-2 truncate text-sm font-bold">
+            {student.name}
+            {student.code !== null && (
+              <span className="mark shrink-0 text-[11px] font-normal text-q-faint">#{student.code}</span>
+            )}
+          </h2>
           <span className="truncate text-[11px] text-q-faint">
             {student.phone && <span className="mark">{student.phone}</span>}
             {student.guardian_name && ` · وليّه ${student.guardian_name}`}

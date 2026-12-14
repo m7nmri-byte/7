@@ -54,12 +54,13 @@ export function SettingsScreen({
     try {
       const rows = await fetchDays("2000-01-01", addDays(today(), 400));
       const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "—";
+      const codeOf = (id: string) => String(students.find((s) => s.id === id)?.code ?? "");
       const circleOf = (id: string) =>
         circles.find((c) => c.id === students.find((s) => s.id === id)?.circle_id)?.name ?? "—";
 
       const esc = (v: string) => `"${(v ?? "").replace(/"/g, '""')}"`;
       const head = [
-        "الحلقة", "الطالب", "اليوم", "الحضور", "نوع الدرس",
+        "الحلقة", "رقم الطالب", "الطالب", "اليوم", "الحضور", "نوع الدرس",
         "الحفظ", "المراجعة", "المطلوب حفظًا", "المطلوب مراجعةً", "النجوم", "ملاحظة",
       ];
 
@@ -72,6 +73,7 @@ export function SettingsScreen({
         lines.push(
           [
             circleOf(d.student_id),
+            codeOf(d.student_id),
             nameOf(d.student_id),
             d.day,
             d.attendance ? ATTENDANCE[d.attendance] : "",
@@ -87,9 +89,13 @@ export function SettingsScreen({
       }
 
       /** الخطط في ملفٍّ ثانٍ داخل النصّ نفسه، فلا يختلط سجلٌّ بسجلّ */
-      lines.push("", esc("سجلّ الخطط"), ["الطالب", "متى كُتبت", "الخطّة"].map(esc).join(","));
+      lines.push("", esc("سجلّ الخطط"), ["رقم الطالب", "الطالب", "متى كُتبت", "الخطّة"].map(esc).join(","));
       for (const p of [...plans].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
-        lines.push([nameOf(p.student_id), fmtDay(p.created_at.slice(0, 10)), p.body].map(esc).join(","));
+        lines.push(
+          [codeOf(p.student_id), nameOf(p.student_id), fmtDay(p.created_at.slice(0, 10)), p.body]
+            .map(esc)
+            .join(","),
+        );
       }
 
       /** علامةُ الترتيب في أوّل الملفّ، فيفتحه إكسل بالعربية سليمةً */

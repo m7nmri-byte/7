@@ -28,6 +28,8 @@ export type CircleTeacher = { circle_id: string; teacher_id: string };
 
 export type Student = {
   id: string;
+  /** رقمٌ متسلسلٌ يُقرأ ويُنادى به — والسجلُّ معلَّقٌ بـid لا به */
+  code: number | null;
   circle_id: string;
   name: string;
   phone: string | null;
