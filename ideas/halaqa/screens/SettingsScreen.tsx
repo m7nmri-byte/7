@@ -7,7 +7,7 @@ import { clearDays, dropRows, fetchDays, saveSettings } from "../db";
 import { addDays, fmtDay, num, today } from "../format";
 import { fmtRange } from "../quran";
 import { EMPTY, rangeValues, readRange } from "../range";
-import { Card, qDanger, qField, qGhost, qOption, qQuiet } from "../ui";
+import { Card, qDanger, qGhost, qOption, qQuiet } from "../ui";
 import { Circles } from "./Circles";
 
 export function SettingsScreen({
@@ -27,7 +27,6 @@ export function SettingsScreen({
   plans: Plan[];
   onChanged: () => void;
 }) {
-  const [name, setName] = useState(settings?.owner_name ?? "");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -110,21 +109,6 @@ export function SettingsScreen({
 
   return (
     <div className="flex flex-col gap-5">
-      <Card className="flex flex-col gap-4">
-        <h3 className="text-xs font-semibold text-q-dim">المعلّم</h3>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs text-q-dim">الاسم</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => name !== (settings?.owner_name ?? "") && void commit({ owner_name: name })}
-            placeholder="يظهر في الترويسة"
-            spellCheck={false}
-            className={qField}
-          />
-        </label>
-      </Card>
-
       {/* الحلقاتُ ومعلّموها تُفتح مرّةً في السنة، فمكانُها هنا لا لسانٌ دائم */}
       <Circles
         circles={circles}

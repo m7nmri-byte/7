@@ -66,6 +66,23 @@ export default function HalaqaView() {
     [studentList, circle],
   );
 
+  /**
+   * معلّمو الحلقة المعروضة — يُعرضون في الترويسة.
+   *
+   * وكان في الإعدادات حقلٌ لاسم المعلّم مستقلٌّ عن جدول
+   * المعلّمين، فيُكتب الاسمُ مرّتين ويُسأل: أيّهما المعلّم؟
+   */
+  const onDuty = useMemo(() => {
+    if (!circle) return "";
+    const ids = new Set(
+      (links.data ?? []).filter((l) => l.circle_id === circle.id).map((l) => l.teacher_id),
+    );
+    return (teachers.data ?? [])
+      .filter((t) => ids.has(t.id))
+      .map((t) => t.name)
+      .join(" · ");
+  }, [circle, links.data, teachers.data]);
+
   const openStudent = useMemo(
     () => (openId ? (studentList.find((s) => s.id === openId) ?? null) : null),
     [openId, studentList],
@@ -90,7 +107,7 @@ export default function HalaqaView() {
         section={section}
         onGo={setSection}
         headline={circle?.name ?? "حلقتي"}
-        caption={`${num(inCircle.length)} طالبًا${settings.data?.owner_name ? ` · ${settings.data.owner_name}` : ""}`}
+        caption={`${num(inCircle.length)} طالبًا${onDuty ? ` · ${onDuty}` : ""}`}
       />
       <FailureBar />
 

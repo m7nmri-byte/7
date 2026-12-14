@@ -1,5 +1,5 @@
+/** العمودُ owner_name باقٍ في القاعدة لا يُقرأ: صار المعلّمون جدولًا */
 export type Settings = {
-  owner_name: string;
   /** بوّابة الطالب: يدخل برقم جواله فيرى تقدّمه */
   portal_open: boolean;
 };
