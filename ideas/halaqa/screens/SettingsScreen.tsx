@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Circle, CircleTeacher, Plan, Settings, Student, Teacher } from "../types";
-import { ATTENDANCE, KIND, RATING } from "../types";
+import { ATTENDANCE, KIND } from "../types";
 import { fetchDays, saveSettings } from "../db";
 import { addDays, fmtDay, num, today } from "../format";
 import { fmtRange } from "../quran";
@@ -61,7 +61,7 @@ export function SettingsScreen({
       const esc = (v: string) => `"${(v ?? "").replace(/"/g, '""')}"`;
       const head = [
         "الحلقة", "الطالب", "اليوم", "الحضور", "نوع الدرس",
-        "الحفظ", "المراجعة", "المطلوب حفظًا", "المطلوب مراجعةً", "التقدير", "ملاحظة",
+        "الحفظ", "المراجعة", "المطلوب حفظًا", "المطلوب مراجعةً", "النجوم", "ملاحظة",
       ];
 
       const lines = [head.map(esc).join(",")];
@@ -81,7 +81,7 @@ export function SettingsScreen({
             fmtRange(rev.from, rev.to),
             fmtRange(am.from, am.to),
             fmtRange(ar.from, ar.to),
-            d.rating ? RATING[d.rating] : "",
+            d.stars ? String(d.stars) : "",
             d.notes ?? "",
           ].map(esc).join(","),
         );

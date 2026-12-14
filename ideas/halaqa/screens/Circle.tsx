@@ -6,13 +6,10 @@ import {
   ATTENDANCE,
   ATTENDANCE_ORDER,
   ATTENDANCE_TONE,
-  RATING,
-  RATING_ORDER,
-  RATING_TONE,
   RECITES,
   TRACK_LABEL,
   hasTrack,
-  toggleTrack,
+  withTrack,
 } from "../types";
 import { patch, putDay, save } from "../db";
 import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
@@ -321,9 +318,11 @@ function StudentRow({
   onOpen: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [more, setMore] = useState(false);
-  /** الجانبُ المفتوح — واحدٌ لا اثنان */
+  /** الجانبُ المفتوح اليوم — واحدٌ لا اثنان */
   const [open, setOpen] = useState<Track | null>(null);
+  /** لوحُ الغد مفتوح، وفيه جانبُه المفتوح */
+  const [morrow, setMorrow] = useState(false);
+  const [morrowTrack, setMorrowTrack] = useState<Track | null>(null);
   /** فُتحت الأربعةُ لتبديل حضورٍ سُجّل */
   const [picking, setPicking] = useState(false);
 
@@ -352,8 +351,17 @@ function StudentRow({
     }
   };
 
+  /**
+   * المدى يُحفظ، ونوعُ الدرس يتبعه: ما كُتب فيه مدًى فهو جانبٌ
+   * قائم، وما فُرّغ رُفع. فلا يُسجَّل جانبٌ بمجرّد فتح خانته.
+   */
   const setRange = (track: Track, assigned: boolean, target: string) => (r: Range) =>
-    void put(rangeValues(track, assigned, r), target);
+    void put(
+      assigned
+        ? rangeValues(track, true, r)
+        : { ...rangeValues(track, false, r), kind: withTrack(kind, track, valid(r.from)) },
+      target,
+    );
 
   const asg = { mem: readRange(record, "mem", true), rev: readRange(record, "rev", true) };
   const hasAssignment = valid(asg.mem.from) || valid(asg.rev.from);
@@ -366,17 +374,6 @@ function StudentRow({
        */}
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{student.name}</span>
-
-        {/* ما سُجّل يصير أيقونةً واحدةً بجانب الاسم، تُضغط لتُبدَّل */}
-        {attendance && !picking && (
-          <button
-            onClick={() => setPicking(true)}
-            className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-85"
-            style={{ backgroundColor: ATTENDANCE_TONE[attendance], borderColor: ATTENDANCE_TONE[attendance] }}
-          >
-            {ATTENDANCE[attendance]}
-          </button>
-        )}
 
         <button
           onClick={onOpen}
@@ -413,153 +410,179 @@ function StudentRow({
         </div>
       )}
 
-      {/* المطلوب اليوم — كُتب له أمس */}
-      {recites && hasAssignment && (
-        <p className="mt-2 rounded-lg bg-q-brand-soft px-3 py-1.5 text-[11px] leading-relaxed text-q-brand">
-          المطلوب اليوم:
-          {valid(asg.mem.from) && <> حفظ {fmtRange(asg.mem.from, asg.mem.to)}</>}
-          {valid(asg.mem.from) && valid(asg.rev.from) && " · "}
-          {valid(asg.rev.from) && <> مراجعة {fmtRange(asg.rev.from, asg.rev.to)}</>}
-        </p>
-      )}
-
-      {/* زرّا الجانبين: الضغطُ عليهما هو الاختيار وفتحُ التدوين */}
-      {recites && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-q-line pt-2">
-          {(["mem", "rev"] as Track[]).map((t) => {
-            const on = hasTrack(kind, t);
-            const done = valid(readRange(record, t).from);
-            return (
-              <button
-                key={t}
-                disabled={busy}
-                onClick={() => {
-                  if (!on) void put({ kind: toggleTrack(kind, t) });
-                  setOpen(open === t ? null : t);
-                }}
-                className={
-                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors " +
-                  (on
-                    ? "border-q-brand bg-q-brand text-white"
-                    : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
-                }
-              >
-                {TRACK_LABEL[t]}
-                {done && <span className="ms-1">✓</span>}
-              </button>
-            );
-          })}
-
+      {/*
+       * سطرُ العمل: الحضورُ في أوّله ثمّ جانباه ثمّ الغد.
+       * والحضورُ وحده مصمتُ اللون — فالعينُ تقع عليه أوّلًا،
+       * والجانبان خفيفان لا يُزاحمانه ولا يُشبهانه.
+       */}
+      {attendance && !picking && (
+        <div className="mt-2 flex items-center gap-1.5 border-t border-q-line pt-2">
           <button
-            onClick={() => setMore((v) => !v)}
-            className="ms-auto shrink-0 rounded-lg px-3 py-1.5 text-xs text-q-dim transition-colors hover:bg-q-raised hover:text-q-brand"
+            onClick={() => setPicking(true)}
+            className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-85"
+            style={{ backgroundColor: ATTENDANCE_TONE[attendance] }}
           >
-            {more ? "أخفِ" : "تفصيل"}
+            {ATTENDANCE[attendance]}
           </button>
+
+          {recites &&
+            (["mem", "rev"] as Track[]).map((t) => (
+              <Chip
+                key={t}
+                label={TRACK_LABEL[t]}
+                icon={t === "mem" ? ICON.mem : ICON.rev}
+                done={hasTrack(kind, t)}
+                open={open === t}
+                onClick={() => {
+                  setOpen(open === t ? null : t);
+                  setMorrow(false);
+                }}
+              />
+            ))}
+
+          {recites && (
+            <Chip
+              className="ms-auto"
+              label="الغد"
+              icon={ICON.morrow}
+              done={hasAssignment}
+              open={morrow}
+              onClick={() => {
+                setMorrow(!morrow);
+                setOpen(null);
+              }}
+            />
+          )}
         </div>
       )}
 
       {/* الجانبُ المفتوح وحده يُدوَّن، وما طُوي لا يشغل مكانًا */}
-      {recites && open && hasTrack(kind, open) && (
+      {recites && open && (
         <TrackPanel
           key={`${open}-${day}`}
           track={open}
           value={readRange(record, open)}
           stop={stops[open]}
           assigned={asg[open]}
+          stars={record?.stars ?? null}
+          note={record?.notes ?? null}
+          onStars={(n) => void put({ stars: n })}
+          onNote={(v) => void put({ notes: v })}
           onChange={setRange(open, false, day)}
           onDone={() => setOpen(null)}
           onDrop={() => {
-            void put({ ...rangeValues(open, false, EMPTY), kind: toggleTrack(kind, open) });
+            setRange(open, false, day)(EMPTY);
             setOpen(null);
           }}
         />
       )}
 
-      {/* التفصيل — لا يُفتح إلّا بطلب */}
-      {recites && more && (
-        <div className="mt-3 flex flex-col gap-3 border-t border-q-line pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="me-1 text-[11px] text-q-faint">التقدير</span>
-            {RATING_ORDER.map((r) => {
-              const on = record?.rating === r;
-              return (
-                <button
-                  key={r}
-                  disabled={busy}
-                  onClick={() => void put({ rating: on ? null : r })}
-                  className={
-                    "rounded-lg border px-2.5 py-1 text-[11px] transition-colors " +
-                    (on ? "font-semibold" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
-                  }
-                  style={
-                    on
-                      ? {
-                          color: RATING_TONE[r],
-                          borderColor: RATING_TONE[r],
-                          backgroundColor: `color-mix(in oklab, ${RATING_TONE[r]} 12%, transparent)`,
-                        }
-                      : undefined
-                  }
-                >
-                  {RATING[r]}
-                </button>
-              );
-            })}
-          </div>
-
-          <input
-            key={`n-${record?.id ?? "new"}`}
-            defaultValue={record?.notes ?? ""}
-            onBlur={(e) => {
-              const v = e.target.value.trim();
-              if (v === (record?.notes ?? "").trim()) return;
-              void put({ notes: v || null });
-            }}
-            placeholder="ملاحظة"
-            spellCheck={false}
-            className={`${qField} text-xs`}
-          />
-
-          <div className="flex flex-col gap-2 border-t border-q-line pt-3">
-            <span className="text-[11px] font-medium text-q-dim">
-              واجب الغد — <span className="mark">{fmtDay(addDays(day, 1))}</span>
+      {/* الغد: جانباه كجانبَي اليوم، يُكتب فيهما ما يُستعدّ له */}
+      {recites && morrow && (
+        <div className="mt-3 flex flex-col gap-2 rounded-lg bg-q-raised/50 p-3">
+          <div className="flex items-center justify-center gap-1.5">
+            <span className="me-1 text-[11px] text-q-dim">
+              واجب الغد · <span className="mark">{fmtDay(addDays(day, 1))}</span>
             </span>
-            {(['mem', 'rev'] as Track[]).map((t) => {
-              const next = readRange(tomorrow, t, true);
-              return (
-                <RangeField
-                  key={`${t}-${rangeKey(next)}`}
-                  compact
-                  label={t === 'mem' ? 'حفظ' : 'مراجعة'}
-                  value={next}
-                  stop={readRange(record, t).to ?? stops[t]}
-                  onChange={setRange(t, true, addDays(day, 1))}
-                />
-              );
-            })}
+            {(["mem", "rev"] as Track[]).map((t) => (
+              <Chip
+                key={t}
+                label={TRACK_LABEL[t]}
+                icon={t === "mem" ? ICON.mem : ICON.rev}
+                done={valid(readRange(tomorrow, t, true).from)}
+                open={morrowTrack === t}
+                onClick={() => setMorrowTrack(morrowTrack === t ? null : t)}
+              />
+            ))}
           </div>
+
+          {morrowTrack && (
+            <RangeField
+              key={`${morrowTrack}-${rangeKey(readRange(tomorrow, morrowTrack, true))}`}
+              compact
+              label={TRACK_LABEL[morrowTrack]}
+              value={readRange(tomorrow, morrowTrack, true)}
+              stop={readRange(record, morrowTrack).to ?? stops[morrowTrack]}
+              onChange={setRange(morrowTrack, true, addDays(day, 1))}
+            />
+          )}
         </div>
       )}
     </article>
   );
 }
 
+/** مسارات الأيقونات في مربّع 24×24 */
+const ICON = {
+  mem: "M5 4.5h6a2.5 2.5 0 0 1 2.5 2.5v12A2 2 0 0 0 11.5 17H5zM19 4.5h-6A2.5 2.5 0 0 0 10.5 7v12A2 2 0 0 1 12.5 17H19z",
+  rev: "M20 11.5a8 8 0 1 1-2.6-5.4M20 4v4.5h-4.5",
+  morrow: "M7 3.5v3M17 3.5v3M4 9h16M4 7.5h16V20H4zM12 12.5h4",
+};
+
+/**
+ * رقاقةُ جانب: أيقونةٌ واسم.
+ *
+ * ولا تُصمَت بلون: الحضورُ وحده مصمتٌ في السطر، فلو صُمتت معه
+ * لتشابها وتكرّرا في العين. فإن دُوّن فيها جاءها صحٌّ أخضر،
+ * وإن فُتحت غمقت أرضيّتها — حالتان تُريان بلا لونٍ ثالث.
+ */
+function Chip({
+  label,
+  icon,
+  done,
+  open,
+  onClick,
+  className = "",
+}: {
+  label: string;
+  icon: string;
+  done: boolean;
+  open: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={
+        "flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors " +
+        (open ? "border-q-line bg-q-raised " : "border-q-line bg-q-surface hover:bg-q-raised ") +
+        (done ? "font-semibold text-q-text " : "text-q-dim ") +
+        className
+      }
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4 shrink-0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={icon} />
+      </svg>
+      {label}
+      {done && <span style={{ color: "var(--q-ok)" }}>✓</span>}
+    </button>
+  );
+}
+
 /**
  * لوحُ الجانب المفتوح.
  *
- * واحدٌ يُفتح والآخر يُطوى: فلا تبقى حقولُ الحفظ والمراجعة
- * مفتوحةً معًا، ولا يبقى ما دُوّن معروضًا طولَ الوقت. وعلامتُه
- * صحٌّ على اسم الجانب فوقه.
- *
- * وفيه زرّان: «صح» يطويه، وسلّةٌ تمحو ما دُوّن وترفع الجانب
- * كلَّه — فمن أخطأ في وِردٍ عاد إليه ومحاه.
+ * واحدٌ يُفتح والآخر يُطوى، وما دُوّن عليه صحٌّ في رقاقته. وفيه
+ * المدى، ونجومُه، وملاحظةٌ إن كانت، و«صح» يطويه، وسلّةٌ تمحوه.
  */
 function TrackPanel({
   track,
   value,
   stop,
   assigned,
+  stars,
+  note,
+  onStars,
+  onNote,
   onChange,
   onDone,
   onDrop,
@@ -568,6 +591,10 @@ function TrackPanel({
   value: Range;
   stop: Spot | null;
   assigned: Range;
+  stars: number | null;
+  note: string | null;
+  onStars: (n: number | null) => void;
+  onNote: (v: string | null) => void;
   onChange: (next: Range) => void;
   onDone: () => void;
   onDrop: () => void;
@@ -575,7 +602,7 @@ function TrackPanel({
   const done = valid(value.from);
 
   return (
-    <div className="mt-3 flex flex-col gap-2 rounded-lg bg-q-raised/50 p-3">
+    <div className="mt-3 flex flex-col gap-3 rounded-lg bg-q-raised/50 p-3">
       <RangeField
         key={rangeKey(value)}
         label={TRACK_LABEL[track]}
@@ -584,23 +611,38 @@ function TrackPanel({
         onChange={onChange}
       />
 
+      {valid(assigned.from) && !done && (
+        <button
+          onClick={() => onChange(assigned)}
+          className="self-start rounded-lg bg-q-raised px-3 py-1.5 text-xs font-medium text-q-dim transition-colors hover:text-q-text"
+        >
+          كما طُلب: {fmtRange(assigned.from, assigned.to)}
+        </button>
+      )}
+
+      <Stars value={stars} onPick={onStars} />
+
+      <input
+        key={`note-${note ?? ""}`}
+        defaultValue={note ?? ""}
+        onBlur={(e) => {
+          const v = e.target.value.trim();
+          if (v === (note ?? "").trim()) return;
+          onNote(v || null);
+        }}
+        placeholder="ملاحظة"
+        spellCheck={false}
+        className={`${qField} py-2 text-xs`}
+      />
+
       <div className="flex items-center gap-2">
         <button
           onClick={onDone}
           aria-label="تمّ"
-          className="rounded-lg bg-q-brand px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-q-brand-deep"
+          className="rounded-lg bg-q-ok px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-85"
         >
           ✓
         </button>
-
-        {valid(assigned.from) && !done && (
-          <button
-            onClick={() => onChange(assigned)}
-            className="rounded-lg bg-q-brand-soft px-3 py-1.5 text-xs font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
-          >
-            كما طُلب: {fmtRange(assigned.from, assigned.to)}
-          </button>
-        )}
 
         {/* النقرُ لا يُخرج التركيز من الحقل، فلا يُحفظ ما كُتب ثمّ يُمحى */}
         <button
@@ -614,6 +656,29 @@ function TrackPanel({
           </svg>
         </button>
       </div>
+    </div>
+  );
+}
+
+/** خمسُ نجوم: تُقرأ بلمحةٍ وتُكتب بلمسة، وتُمحى بنقر النجمة نفسِها */
+function Stars({ value, onPick }: { value: number | null; onPick: (n: number | null) => void }) {
+  return (
+    <div className="flex items-center gap-1">
+      <span className="me-1 text-[11px] text-q-faint">التقدير</span>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const on = (value ?? 0) >= n;
+        return (
+          <button
+            key={n}
+            onClick={() => onPick(value === n ? null : n)}
+            aria-label={`${n} من 5`}
+            className="px-0.5 text-lg leading-none transition-colors"
+            style={{ color: on ? "var(--q-accent)" : "var(--q-line)" }}
+          >
+            ★
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Circle, Day, Plan, Student } from "../types";
-import { ATTENDANCE, ATTENDANCE_ORDER, ATTENDANCE_TONE, KIND, RATING, RATING_TONE } from "../types";
+import { ATTENDANCE, ATTENDANCE_ORDER, ATTENDANCE_TONE, KIND } from "../types";
 import { addPlan, fetchStudentDays, patch, remove } from "../db";
 import { attendanceRate, fmtDay, lastRecited, num, pct, relDay, tally } from "../format";
 import { fmtRange, valid } from "../quran";
@@ -399,9 +399,9 @@ function Record({ days }: { days: Day[] }) {
               {d.notes && <span className="text-[10px] text-q-faint">{d.notes}</span>}
             </span>
 
-            {d.rating && (
-              <span className="shrink-0 text-[10px] font-medium" style={{ color: RATING_TONE[d.rating] }}>
-                {RATING[d.rating]}
+            {d.stars && (
+              <span className="shrink-0 text-[11px]" style={{ color: "var(--q-accent)" }} title={`${d.stars} من 5`}>
+                {"★".repeat(d.stars)}
               </span>
             )}
 

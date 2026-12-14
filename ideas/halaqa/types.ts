@@ -50,7 +50,6 @@ export type Student = {
 
 export type Attendance = "present" | "late" | "excused" | "absent";
 export type Kind = "both" | "memorize" | "review";
-export type Rating = "excellent" | "good" | "fair" | "repeat";
 
 export type Day = {
   id: string;
@@ -68,7 +67,8 @@ export type Day = {
   rev_from_a: number | null;
   rev_to_s: number | null;
   rev_to_a: number | null;
-  rating: Rating | null;
+  /** نجومٌ من خمس — والعمودُ القديم rating يبقى في القاعدة بسجلّ ما مضى */
+  stars: number | null;
   notes: string | null;
   /** المطلوب في هذا اليوم — كُتب أمس أو اليوم */
   asg_mem_from_s: number | null;
@@ -120,33 +120,21 @@ export const KIND: Record<Kind, string> = {
 export const hasTrack = (kind: Kind | null, track: Track): boolean =>
   kind === "both" || kind === (track === "mem" ? "memorize" : "review");
 
-export function toggleTrack(kind: Kind | null, track: Track): Kind | null {
-  const mem = hasTrack(kind, "mem");
-  const rev = hasTrack(kind, "rev");
-  const next = track === "mem" ? { mem: !mem, rev } : { mem, rev: !rev };
-  if (next.mem && next.rev) return "both";
-  if (next.mem) return "memorize";
-  if (next.rev) return "review";
+/**
+ * نوعُ الدرس يتبع ما دُوّن لا ما فُتح.
+ *
+ * فمن فتح «الحفظ» ولم يكتب شيئًا لم يُسجَّل له حفظ — وفتحُ
+ * الخانة نظرٌ لا تسجيل.
+ */
+export function withTrack(kind: Kind | null, track: Track, on: boolean): Kind | null {
+  const mem = track === "mem" ? on : hasTrack(kind, "mem");
+  const rev = track === "rev" ? on : hasTrack(kind, "rev");
+  if (mem && rev) return "both";
+  if (mem) return "memorize";
+  if (rev) return "review";
   return null;
 }
 
-export const RATING: Record<Rating, string> = {
-  excellent: "ممتاز",
-  good: "جيّد",
-  fair: "لا بأس",
-  repeat: "يُعيد",
-};
-
-export const RATING_TONE: Record<Rating, string> = {
-  excellent: "var(--q-ok)",
-  good: "var(--q-brand)",
-  fair: "var(--q-warn)",
-  repeat: "var(--q-danger)",
-};
-
-export const RATING_ORDER: Rating[] = ["excellent", "good", "fair", "repeat"];
-
-/** الحضورُ الذي يُتلى فيه: الغائب والمستأذن لا تُسجَّل لهما تلاوة */
 export const RECITES: Attendance[] = ["present", "late"];
 
 /** جانبُ الدرس — الحفظ أو المراجعة. تُسمّى به أعمدةُ اليوم */
