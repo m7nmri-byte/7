@@ -330,34 +330,41 @@ function StudentRow({
 
   return (
     <article className="rounded-2xl border border-q-line bg-q-surface px-4 py-3 shadow-q-sm">
-      {/* السطر الأوّل: اسمٌ وحضور، لا غير */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/*
+       * الاسمُ في سطره وحده: لا يُزاحمه زرٌّ فيُقتطع، ولا يُفتح
+       * بلمسةٍ عابرةٍ وأنت تُحضّر. وتفصيلُه خلف النقاط الثلاث.
+       */}
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-sm font-bold">{student.name}</span>
+
         <button
           onClick={onOpen}
-          className="min-w-0 flex-1 truncate text-start text-sm font-bold transition-colors hover:text-q-brand"
+          aria-label={`تفاصيل ${student.name}`}
+          className="shrink-0 rounded-lg px-3 py-1.5 text-lg leading-none text-q-faint transition-colors hover:bg-q-raised hover:text-q-brand"
         >
-          {student.name}
+          ⋮
         </button>
+      </div>
 
-        <div className="flex flex-wrap gap-1">
-          {ATTENDANCE_ORDER.map((a) => {
-            const on = attendance === a;
-            return (
-              <button
-                key={a}
-                disabled={busy}
-                onClick={() => void put({ attendance: on ? null : a })}
-                className={
-                  "rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors " +
-                  (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
-                }
-                style={on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined}
-              >
-                {ATTENDANCE[a]}
-              </button>
-            );
-          })}
-        </div>
+      {/* الحضورُ في سطره: أربعةٌ متساويةٌ تملأ العرض */}
+      <div className="mt-2 flex max-w-md gap-1.5">
+        {ATTENDANCE_ORDER.map((a) => {
+          const on = attendance === a;
+          return (
+            <button
+              key={a}
+              disabled={busy}
+              onClick={() => void put({ attendance: on ? null : a })}
+              className={
+                "flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors " +
+                (on ? "text-white" : "border-q-line bg-q-surface text-q-dim hover:bg-q-raised")
+              }
+              style={on ? { backgroundColor: ATTENDANCE_TONE[a], borderColor: ATTENDANCE_TONE[a] } : undefined}
+            >
+              {ATTENDANCE[a]}
+            </button>
+          );
+        })}
       </div>
 
       {/* المطلوب اليوم — كُتب له أمس */}
