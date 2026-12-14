@@ -14,48 +14,86 @@ import {
   hasTrack,
   toggleTrack,
 } from "../types";
-import { putDay } from "../db";
+import { patch, putDay, save } from "../db";
 import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
 import { fmtRange, valid } from "../quran";
 import type { Spot } from "../quran";
 import type { Range } from "../range";
 import { lastStop, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
-import { Empty, qField, qGhost, qQuiet } from "../ui";
+import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
 
 /**
- * التحضير — أوّل ما يُفتح وأكثر ما يُستعمل، فأقلُّه ظهورًا.
+ * الحلقة — التحضيرُ والتسجيلُ في مكانٍ واحد.
  *
- * سطرٌ واحد لكل طالب: اسمُه وحضورُه. فإذا حضر ظهر زرّان —
+ * كان تسجيلُ الطالب في شاشةٍ والتحضيرُ في أخرى، والمعلّم يجلس
+ * في حلقته فيأتيه الطالب الجديد وهو يُحضّر — فلا معنى لأن يخرج
+ * من عمله ليُضيف اسمًا. فالقائمةُ نفسها هي سجلُّ الطلّاب،
+ * وفي ذيلها حقلٌ يُكتب فيه الاسم ويُضغط Enter.
+ *
+ * وسطرٌ واحد لكل طالب: اسمُه وحضورُه. فإذا حضر ظهر زرّان —
  * «حفظ» و«مراجعة» — والضغطُ على أحدهما هو الاختيار وفتحُ
  * التدوين معًا، لا وصفٌ لاختيارٍ سابق.
- *
- * والمعلّم يُحضّر عشرين طالبًا في دقائق، فكلُّ حقلٍ يُعرض ولا
- * يُستعمل ضريبةٌ تُدفع عشرين مرّة كل يوم.
  */
-export function Today({
+export function CircleScreen({
   circle,
+  circles,
   students,
   days,
   day,
   setDay,
   onChanged,
   onOpenStudent,
+  onPickCircle,
 }: {
   circle: Circle | null;
+  circles: Circle[];
+  /** الطلّاب كلُّهم — الشاشةُ تفرز حلقتَها وموقوفيها بنفسها */
   students: Student[];
   days: Day[];
   day: string;
   setDay: (d: string) => void;
   onChanged: () => void;
   onOpenStudent: (s: Student) => void;
+  onPickCircle: (id: string) => void;
 }) {
+  const [q, setQ] = useState("");
+  const [showStopped, setShowStopped] = useState(false);
+
   const index = useMemo(() => byStudentDay(days), [days]);
   const iso = today();
-  const marked = students.filter((s) => index.get(dayKey(s.id, day))?.attendance).length;
+
+  const roster = useMemo(
+    () => students.filter((s) => s.is_active && circle && s.circle_id === circle.id),
+    [students, circle],
+  );
+
+  const stopped = useMemo(
+    () => students.filter((s) => !s.is_active && circle && s.circle_id === circle.id),
+    [students, circle],
+  );
+
+  const needle = q.trim();
+  const hits = (s: Student) => `${s.name} ${s.phone ?? ""}`.includes(needle);
+
+  const shown = needle ? roster.filter(hits) : roster;
+
+  /** مطابقون في حلقاتٍ أخرى — فلا يضيع البحث العابر للحلقات */
+  const elsewhere =
+    needle && circle
+      ? students.filter((s) => s.is_active && s.circle_id !== circle.id && hits(s))
+      : [];
+
+  /**
+   * البحث لا يُعرض إلّا حين يُحتاج: حلقةٌ من عشرين تُقرأ بالعين،
+   * فإن زادت أو كان للمعلّم أكثرُ من حلقة ظهر الحقل.
+   */
+  const searchable = roster.length > 15 || circles.length > 1;
+
+  const marked = roster.filter((s) => index.get(dayKey(s.id, day))?.attendance).length;
 
   if (!circle) {
-    return <Empty title="لا حلقة بعد" hint="أنشئ حلقةً من شاشة الحلقات، ثم أضف إليها طلّابك" />;
+    return <Empty title="لا حلقة بعد" hint="أنشئ حلقةً من الإعدادات، ثم أضف إليها طلّابك" />;
   }
 
   return (
@@ -93,27 +131,147 @@ export function Today({
         )}
 
         <span className="ms-auto text-[11px] text-q-faint">
-          <span className="mark">{num(marked)}</span>/<span className="mark">{num(students.length)}</span>
+          <span className="mark">{num(marked)}</span>/<span className="mark">{num(roster.length)}</span>
         </span>
       </div>
 
-      {students.length === 0 ? (
-        <Empty title="لا طلّاب في هذه الحلقة" hint="أضفهم من شاشة الطلّاب" />
-      ) : (
-        <div className="flex flex-col gap-2">
-          {students.map((s) => (
-            <StudentRow
+      {searchable && (
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="ابحث باسمٍ أو جوال"
+          spellCheck={false}
+          className={`${qField} max-w-56`}
+        />
+      )}
+
+      <div className="flex flex-col gap-2">
+        {shown.map((s) => (
+          <StudentRow
+            key={s.id}
+            student={s}
+            day={day}
+            days={days}
+            record={index.get(dayKey(s.id, day)) ?? null}
+            tomorrow={index.get(dayKey(s.id, addDays(day, 1))) ?? null}
+            onChanged={onChanged}
+            onOpen={() => onOpenStudent(s)}
+          />
+        ))}
+
+        {roster.length === 0 && (
+          <Empty title="لا طلّاب في هذه الحلقة بعد" hint="اكتب اسم أوّلهم في الحقل أسفلُ" />
+        )}
+
+        {roster.length > 0 && shown.length === 0 && (
+          <p className="py-6 text-center text-xs text-q-faint">لا أحد بهذا الاسم في هذه الحلقة</p>
+        )}
+      </div>
+
+      {elsewhere.length > 0 && (
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-q-line bg-q-raised/40 p-3">
+          <span className="text-[11px] text-q-dim">في حلقاتٍ أخرى</span>
+          {elsewhere.map((s) => (
+            <button
               key={s.id}
-              student={s}
-              day={day}
-              days={days}
-              record={index.get(dayKey(s.id, day)) ?? null}
-              tomorrow={index.get(dayKey(s.id, addDays(day, 1))) ?? null}
-              onChanged={onChanged}
-              onOpen={() => onOpenStudent(s)}
-            />
+              onClick={() => onPickCircle(s.circle_id)}
+              className="flex items-center gap-2 text-start text-xs transition-colors hover:text-q-brand"
+            >
+              <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+              <span className="shrink-0 text-[10px] text-q-faint">
+                {circles.find((c) => c.id === s.circle_id)?.name ?? "—"}
+              </span>
+            </button>
           ))}
         </div>
+      )}
+
+      {/* التسجيل حيث التحضير: اسمٌ وEnter، ثمّ الذي يليه */}
+      <AddStudent circleId={circle.id} order={roster.length} onAdded={onChanged} />
+
+      {stopped.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <button onClick={() => setShowStopped((v) => !v)} className={`${qOption(showStopped)} self-start`}>
+            الموقوفون <span className="mark">{num(stopped.length)}</span>
+          </button>
+
+          {showStopped && (
+            <div className="flex flex-col divide-y divide-q-line rounded-2xl border border-q-line bg-q-surface px-4 shadow-q-sm">
+              {stopped.map((s) => (
+                <div key={s.id} className="flex items-center gap-3 py-2.5">
+                  <button
+                    onClick={() => onOpenStudent(s)}
+                    className="min-w-0 flex-1 truncate text-start text-xs transition-colors hover:text-q-brand"
+                  >
+                    {s.name}
+                  </button>
+                  <button
+                    onClick={() => void patch("hal_students", s.id, { is_active: true }).then(onChanged)}
+                    className="shrink-0 text-[11px] text-q-faint transition-colors hover:text-q-brand"
+                  >
+                    أعِدْه
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * التسجيل في ذيل القائمة.
+ *
+ * اسمٌ وحده يكفي — وبقيّةُ بياناته في صفحته، كلُّها اختياريّة.
+ * ويبقى الحقلُ مكانَه بعد الحفظ ليُكتب فيه الذي يليه، فالأسماءُ
+ * تُسجَّل جملةً في أوّل يوم.
+ */
+function AddStudent({
+  circleId,
+  order,
+  onAdded,
+}: {
+  circleId: string;
+  order: number;
+  onAdded: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    const n = name.trim();
+    if (!n) return;
+    setBusy(true);
+    try {
+      await save("hal_students", { circle_id: circleId, name: n, is_active: true, sort_order: order });
+      setName("");
+      onAdded();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2 rounded-2xl border border-dashed border-q-line bg-q-surface/60 px-4 py-2.5">
+      <span className="shrink-0 text-sm text-q-faint">+</span>
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && void add()}
+        placeholder="اسم طالبٍ جديد"
+        spellCheck={false}
+        className="min-w-0 flex-1 bg-transparent text-sm text-q-text outline-none placeholder:text-q-faint"
+      />
+      {name.trim() && (
+        <button
+          onClick={() => void add()}
+          disabled={busy}
+          className="shrink-0 rounded-lg bg-q-brand px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-q-brand-deep disabled:opacity-40"
+        >
+          {busy ? "…" : "أضف"}
+        </button>
       )}
     </div>
   );

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import type { Student } from "./types";
 import {
   fetchCircles,
   fetchDays,
@@ -10,17 +9,15 @@ import {
   fetchSettings,
   fetchStudents,
   fetchTeachers,
+  save,
 } from "./db";
 import { useLive } from "./hooks";
 import { addDays, num, today } from "./format";
 import { Body, FailureBar, Loading, Shell, TopBar } from "./ui";
 import type { SectionKey } from "./nav";
-import { Today } from "./screens/Today";
-import { Students } from "./screens/Students";
+import { CircleScreen } from "./screens/Circle";
 import { StudentSheet } from "./screens/StudentSheet";
-import { StudentForm } from "./screens/StudentForm";
 import { Records } from "./screens/Records";
-import { Circles } from "./screens/Circles";
 import { SettingsScreen } from "./screens/SettingsScreen";
 
 /**
@@ -35,10 +32,9 @@ const BACK = 120;
 const AHEAD = 370;
 
 export default function HalaqaView() {
-  const [section, setSection] = useState<SectionKey>("today");
+  const [section, setSection] = useState<SectionKey>("circle");
   const [day, setDay] = useState(today());
   const [openId, setOpenId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Partial<Student> | null>(null);
   const [circleId, setCircleId] = useState<string | null>(null);
 
   const settings = useLive("hal_settings", fetchSettings);
@@ -64,7 +60,7 @@ export default function HalaqaView() {
     [circleList, circleId],
   );
 
-  /** طلّاب الحلقة المعروضة، المفعَّلون وحدهم — التحضير لمن يحضر */
+  /** طلّاب الحلقة المعروضة، المفعَّلون وحدهم — للترويسة وللسجلّ */
   const inCircle = useMemo(
     () => studentList.filter((s) => s.is_active && circle && s.circle_id === circle.id),
     [studentList, circle],
@@ -82,7 +78,8 @@ export default function HalaqaView() {
     void teachers.refresh();
     void links.refresh();
     void plans.refresh();
-  }, [days, students, circles, teachers, links, plans]);
+    void settings.refresh();
+  }, [days, students, circles, teachers, links, plans, settings]);
 
   const booting = settings.loading || circles.loading || students.loading;
   const coreError = settings.error ?? circles.error ?? students.error;
@@ -111,9 +108,9 @@ export default function HalaqaView() {
           <Loading />
         ) : (
           <>
-            {/* أكثرُ من حلقة: تُختار من شريطٍ فوق الشاشات كلّها */}
-            {circleList.length > 1 && section !== "circles" && (
-              <div className="mb-4 flex flex-wrap gap-1.5">
+            {/* أكثرُ من حلقة: تُختار من شريطٍ فوق الشاشات، ومنه تُنشأ الجديدة */}
+            {circleList.length > 1 && section !== "settings" && (
+              <div className="mb-4 flex flex-wrap items-center gap-1.5">
                 {circleList.map((c) => (
                   <button
                     key={c.id}
@@ -128,29 +125,21 @@ export default function HalaqaView() {
                     {c.name}
                   </button>
                 ))}
+                <NewCircle order={circleList.length} onAdded={refresh} />
               </div>
             )}
 
-            {section === "today" && (
-              <Today
+            {section === "circle" && (
+              <CircleScreen
                 circle={circle}
-                students={inCircle}
+                circles={circleList}
+                students={studentList}
                 days={dayList}
                 day={day}
                 setDay={setDay}
                 onChanged={refresh}
                 onOpenStudent={(s) => setOpenId(s.id)}
-              />
-            )}
-
-            {section === "students" && (
-              <Students
-                students={studentList}
-                circles={circleList}
-                days={dayList}
-                plans={planList}
-                onOpen={(s) => setOpenId(s.id)}
-                onChanged={refresh}
+                onPickCircle={setCircleId}
               />
             )}
 
@@ -163,25 +152,16 @@ export default function HalaqaView() {
               />
             )}
 
-            {section === "circles" && (
-              <Circles
-                circles={circleList}
-                teachers={teachers.data ?? []}
-                links={links.data ?? []}
-                students={studentList}
-                onChanged={refresh}
-              />
-            )}
-
             {section === "settings" && (
               <SettingsScreen
                 key={settings.data ? "loaded" : "empty"}
                 settings={settings.data ?? null}
                 circles={circleList}
                 teachers={teachers.data ?? []}
+                links={links.data ?? []}
                 students={studentList}
                 plans={planList}
-                onChanged={settings.refresh}
+                onChanged={refresh}
               />
             )}
           </>
@@ -192,24 +172,55 @@ export default function HalaqaView() {
         <StudentSheet
           key={openStudent.id}
           student={openStudent}
+          circles={circleList}
           plans={planList}
           onClose={() => setOpenId(null)}
-          onEdit={() => {
-            setDraft(openStudent);
-            setOpenId(null);
-          }}
           onChanged={refresh}
         />
       )}
-
-      <StudentForm
-        draft={draft}
-        circles={circleList}
-        plans={planList.filter((p) => p.student_id === draft?.id)}
-        onChange={setDraft}
-        onClose={() => setDraft(null)}
-        onSaved={refresh}
-      />
     </Shell>
+  );
+}
+
+/** حلقةٌ جديدة من حيث تُختار الحلقات — اسمٌ يُكتب في مكانه */
+function NewCircle({ order, onAdded }: { order: number; onAdded: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+
+  const add = async () => {
+    const n = name.trim();
+    if (!n) return;
+    await save("hal_circles", { name: n, sort_order: order });
+    setName("");
+    setOpen(false);
+    onAdded();
+  };
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="حلقة جديدة"
+        className="rounded-xl border border-dashed border-q-line px-3 py-1.5 text-xs text-q-faint transition-colors hover:border-q-brand hover:text-q-brand"
+      >
+        +
+      </button>
+    );
+  }
+
+  return (
+    <input
+      autoFocus
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") void add();
+        if (e.key === "Escape") setOpen(false);
+      }}
+      onBlur={() => !name.trim() && setOpen(false)}
+      placeholder="اسم حلقةٍ جديدة"
+      spellCheck={false}
+      className="rounded-xl border border-q-brand/60 bg-q-surface px-3 py-1.5 text-xs text-q-text outline-none placeholder:text-q-faint"
+    />
   );
 }

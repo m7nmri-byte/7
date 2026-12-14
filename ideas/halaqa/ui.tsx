@@ -145,62 +145,6 @@ export function Card({
   );
 }
 
-export function Stat({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-  tone?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-q-line bg-q-surface p-4 shadow-q-sm">
-      <span
-        className="mark truncate text-lg font-bold tabular-nums"
-        style={{ color: tone ?? "var(--q-text)" }}
-      >
-        {value}
-      </span>
-      <span className="text-xs text-q-dim">{label}</span>
-      {hint && <span className="text-[10px] text-q-faint">{hint}</span>}
-    </div>
-  );
-}
-
-export function Tag({ children, tone }: { children: React.ReactNode; tone?: string }) {
-  return (
-    <span
-      className="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-medium"
-      style={{
-        color: tone ?? "var(--q-dim)",
-        backgroundColor: tone ? `color-mix(in oklab, ${tone} 13%, transparent)` : "var(--q-raised)",
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-/** مقياسٌ من خمس درجات — للمهارة والجهد */
-export function Pips({ value, max = 5, tone }: { value: number; max?: number; tone?: string }) {
-  return (
-    <span className="inline-flex gap-0.5" aria-hidden>
-      {Array.from({ length: max }, (_, i) => (
-        <span
-          key={i}
-          className="size-1.5 rounded-full"
-          style={{
-            backgroundColor: i < value ? (tone ?? "var(--q-brand)") : "var(--q-line)",
-          }}
-        />
-      ))}
-    </span>
-  );
-}
-
 export function Empty({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="flex flex-col items-center gap-1.5 py-14 text-center">

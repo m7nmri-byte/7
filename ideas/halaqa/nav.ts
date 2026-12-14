@@ -1,9 +1,13 @@
-export type SectionKey = "today" | "students" | "records" | "circles" | "settings";
+export type SectionKey = "circle" | "records" | "settings";
 
+/**
+ * ثلاثٌ لا خمس.
+ *
+ * التحضيرُ والتسجيلُ شيءٌ واحد فصارا شاشةً واحدة، والحلقاتُ
+ * ومعلّموها تُفتح مرّةً في السنة فطُويت في الإعدادات.
+ */
 export const SECTIONS: { key: SectionKey; title: string }[] = [
-  { key: "today", title: "التحضير" },
-  { key: "students", title: "الطلّاب" },
+  { key: "circle", title: "الحلقة" },
   { key: "records", title: "السجلّ" },
-  { key: "circles", title: "الحلقات" },
   { key: "settings", title: "الإعدادات" },
 ];

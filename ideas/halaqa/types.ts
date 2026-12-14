@@ -113,8 +113,6 @@ export const KIND: Record<Kind, string> = {
   review: "مراجعة",
 };
 
-export const KIND_ORDER: Kind[] = ["both", "memorize", "review"];
-
 /**
  * نوعُ الدرس مُركَّبٌ من جانبين، فيُقرأ ويُكتب بهما.
  * والزرّان في الشاشة هما الاختيار نفسه، لا وصفٌ لاختيارٍ سابق.

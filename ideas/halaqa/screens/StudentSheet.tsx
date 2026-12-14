@@ -1,32 +1,43 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Day, Plan, Student } from "../types";
+import type { Circle, Day, Plan, Student } from "../types";
 import { ATTENDANCE, ATTENDANCE_TONE, KIND, RATING, RATING_TONE } from "../types";
-import { addPlan, fetchStudentDays } from "../db";
+import { addPlan, fetchStudentDays, patch, remove } from "../db";
 import { attendanceRate, fmtDay, num, pct, relDay, streak, tally } from "../format";
 import { countAyahs, fmtRange, fmtSpot, valid } from "../quran";
 import { readRange } from "../range";
+import { SpotField } from "../SpotField";
 import { Modal } from "../Modal";
-import { Empty, Loading, qField, qGhost, qOption, qPrimary } from "../ui";
+import { Empty, Loading, qDanger, qField, qOption, qQuiet } from "../ui";
 
-type Tab = "record" | "plan";
-
+/**
+ * صفحةُ الطالب — واحدةٌ لا اثنتان.
+ *
+ * كانت ورقةٌ تعرض وسجلٌّ يُقرأ، ثمّ «عدّل بياناته» يُغلقها ويفتح
+ * استمارةً أخرى لتُكتب فيها البيانات نفسها. فجُمعتا: كلُّ ما
+ * يخصّ الطالب هنا، يُحرَّر في مكانه ويُحفظ عند مغادرة الحقل —
+ * كما تُحفظ صفوفُ اليوم بالنقر، بلا زرٍّ يُنتظر.
+ *
+ * والأصل اسمٌ وحده: ما عداه مطويٌّ تحت «تفصيل»، كلُّه اختياريّ.
+ */
 export function StudentSheet({
   student,
+  circles,
   plans,
   onClose,
-  onEdit,
   onChanged,
 }: {
   student: Student;
+  circles: Circle[];
   plans: Plan[];
   onClose: () => void;
-  onEdit: () => void;
   onChanged: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>("record");
   const [days, setDays] = useState<Day[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   /** سجلّ الطالب كلّه يُجلب عند فتحه، لا مع كل تحضير */
   useEffect(() => {
@@ -46,44 +57,54 @@ export function StudentSheet({
 
   const mine = useMemo(() => plans.filter((p) => p.student_id === student.id), [plans, student.id]);
 
+  /** حفظٌ عند مغادرة الحقل — والجوال المكرّر يُقال صريحًا */
+  const put = async (values: Record<string, unknown>) => {
+    setError(null);
+    try {
+      await patch("hal_students", student.id, values);
+      onChanged();
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "تعذّر الحفظ";
+      setError(m.includes("duplicate") || m.includes("unique") ? "هذا الجوال مسجَّلٌ لطالبٍ آخر" : m);
+    }
+  };
+
+  const drop = async () => {
+    await remove("hal_students", student.id);
+    onChanged();
+    onClose();
+  };
+
+  const text = (field: keyof Student) => ({
+    defaultValue: (student[field] as string | null) ?? "",
+    onBlur: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const v = e.target.value.trim();
+      if (v === ((student[field] as string | null) ?? "").trim()) return;
+      void put({ [field]: v || null });
+    },
+    spellCheck: false,
+  });
+
   return (
     <Modal
       open
       onClose={onClose}
       title={
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="truncate text-sm font-bold">{student.name}</h2>
-          <span className="truncate text-[11px] text-q-faint">
+          <input
+            {...text("name")}
+            aria-label="اسم الطالب"
+            className="w-full truncate rounded-lg bg-transparent px-1 py-0.5 text-sm font-bold text-q-text outline-none transition-colors hover:bg-q-raised focus:bg-q-raised"
+          />
+          <span className="truncate px-1 text-[11px] text-q-faint">
             {student.phone && <span className="mark">{student.phone}</span>}
             {student.guardian_name && ` · وليّه ${student.guardian_name}`}
+            {!student.is_active && <span className="text-q-danger"> · موقوف</span>}
           </span>
         </div>
       }
-      footer={
-        <button onClick={onEdit} className={qGhost}>
-          عدّل بياناته
-        </button>
-      }
     >
-      <div className="flex gap-1 rounded-xl border border-q-line bg-q-raised/50 p-1">
-        {(
-          [
-            ["record", "السجلّ"],
-            ["plan", `الخطّة${mine.length ? ` (${num(mine.length)})` : ""}`],
-          ] as [Tab, string][]
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setTab(k)}
-            className={
-              "flex-1 rounded-lg px-3 py-1.5 text-xs transition-colors " +
-              (tab === k ? "bg-q-surface font-semibold text-q-brand shadow-q-sm" : "text-q-dim")
-            }
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {error && <p className="rounded-lg bg-q-danger/10 px-3 py-2 text-xs text-q-danger">{error}</p>}
 
       {(student.mastered || student.last_test || student.reached_s) && (
         <div className="flex flex-col gap-1.5 rounded-xl bg-q-raised p-3 text-[11px] leading-relaxed">
@@ -112,15 +133,138 @@ export function StudentSheet({
         </div>
       )}
 
-      {tab === "record" ? (
-        days === null ? (
-          <Loading />
-        ) : (
-          <Record days={days} />
-        )
-      ) : (
-        <PlanLog student={student} plans={mine} onChanged={onChanged} />
+      {days === null ? <Loading /> : <Record days={days} />}
+
+      <div className="border-t border-q-line pt-3">
+        <button
+          onClick={() => setMore((v) => !v)}
+          className="text-[11px] text-q-faint transition-colors hover:text-q-brand"
+        >
+          {more ? "أخفِ التفصيل" : "تفصيل — كلّه اختياريّ"}
+        </button>
+      </div>
+
+      {more && (
+        <div className="flex flex-col gap-3">
+          {circles.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {circles.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => c.id !== student.circle_id && void put({ circle_id: c.id })}
+                  className={qOption(student.circle_id === c.id)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">جوال الطالب</span>
+              <input {...text("phone")} dir="ltr" inputMode="tel" className={`${qField} mark`} />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">تاريخ الالتحاق</span>
+              <input
+                type="date"
+                defaultValue={student.joined_on ?? ""}
+                onBlur={(e) => e.target.value !== student.joined_on && void put({ joined_on: e.target.value || null })}
+                className={`${qField} mark`}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">وليّ الأمر</span>
+              <input {...text("guardian_name")} className={qField} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">جواله</span>
+              <input {...text("guardian_phone")} dir="ltr" inputMode="tel" className={`${qField} mark`} />
+            </label>
+          </div>
+
+          <SpotField
+            label="أين وصل حفظه"
+            value={
+              student.reached_s && student.reached_a ? { s: student.reached_s, a: student.reached_a } : null
+            }
+            onChange={(p) => void put({ reached_s: p?.s ?? null, reached_a: p?.a ?? null })}
+          />
+          <p className="-mt-1 text-[10px] leading-relaxed text-q-faint">
+            لمن التحق وقد حفظ من قبل — يُبنى عليه اقتراحُ أوّل يوم، ثمّ يتولّى السجلّ.
+          </p>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs text-q-dim">الحفظ المتقن السابق</span>
+            <input
+              {...text("mastered")}
+              placeholder="جزء عمّ · ثلاثة أجزاء · النصف الأخير"
+              className={qField}
+            />
+          </label>
+
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">آخر اختبار</span>
+              <input {...text("last_test")} placeholder="جزء عمّ — ممتاز" className={qField} />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-q-dim">متى</span>
+              <input
+                type="date"
+                defaultValue={student.last_test_on ?? ""}
+                onBlur={(e) =>
+                  e.target.value !== (student.last_test_on ?? "") &&
+                  void put({ last_test_on: e.target.value || null })
+                }
+                className={`${qField} mark`}
+              />
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs text-q-dim">ملاحظات</span>
+            <textarea {...text("notes")} rows={2} className={`${qField} resize-y text-xs`} />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-q-line pt-3">
+            <button
+              onClick={() => void put({ is_active: !student.is_active })}
+              className={qOption(!student.is_active)}
+            >
+              موقوف — يُرفع من التحضير
+            </button>
+
+            {confirming ? (
+              <div className="flex flex-1 items-center justify-end gap-2">
+                <span className="text-[11px] text-q-dim">يُحذف الطالب وسجلّه كلّه.</span>
+                <button onClick={() => void drop()} className={qDanger}>
+                  احذف
+                </button>
+                <button onClick={() => setConfirming(false)} className={qQuiet}>
+                  لا
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirming(true)}
+                className="ms-auto text-[11px] text-q-faint transition-colors hover:text-q-danger"
+              >
+                احذف الطالب
+              </button>
+            )}
+          </div>
+        </div>
       )}
+
+      <div className="border-t border-q-line pt-4">
+        <PlanLog student={student} plans={mine} onChanged={onChanged} />
+      </div>
     </Modal>
   );
 }
@@ -259,13 +403,14 @@ function PlanLog({
 
   return (
     <div className="flex flex-col gap-3">
+      <span className="text-xs font-semibold text-q-dim">الخطّة</span>
       <p className="text-[11px] leading-relaxed text-q-faint">
         خطّةٌ تُكتب بخطّ يدك، لا تنعكس على التحضير ولا على الاقتراح. وكلُّ حفظٍ يُبقي ما
         قبله، فتبقى الخطط سجلًّا يُعرف منه ما كان ومتى تبدّل.
       </p>
 
       <textarea
-        rows={6}
+        rows={4}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="خطّة الطالب…"
@@ -273,19 +418,25 @@ function PlanLog({
         className={`${qField} resize-y text-sm`}
       />
 
-      <div className="flex items-center gap-2">
-        <button onClick={() => void commit()} disabled={busy || !changed || !body.trim()} className={qPrimary}>
-          {busy ? "…" : current ? "احفظ نسخةً جديدة" : "احفظ الخطّة"}
-        </button>
-        {changed && current && (
-          <button onClick={() => setBody(current.body)} className={qOption(false)}>
-            تراجع
+      {changed && body.trim() && (
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => void commit()}
+            disabled={busy}
+            className="rounded-xl bg-q-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-q-brand-deep disabled:opacity-40"
+          >
+            {busy ? "…" : current ? "احفظ نسخةً جديدة" : "احفظ الخطّة"}
           </button>
-        )}
-      </div>
+          {current && (
+            <button onClick={() => setBody(current.body)} className={qOption(false)}>
+              تراجع
+            </button>
+          )}
+        </div>
+      )}
 
       {plans.length > 0 && (
-        <div className="flex flex-col gap-2 border-t border-q-line pt-3">
+        <div className="flex flex-col gap-2">
           <button
             onClick={() => setShowAll((v) => !v)}
             className="self-start text-[11px] text-q-dim transition-colors hover:text-q-brand"

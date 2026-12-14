@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Circle, Day, Student } from "../types";
 import { ATTENDANCE, ATTENDANCE_ORDER, ATTENDANCE_TONE } from "../types";
-import { addDays, attendanceRate, fmtShort, num, pct, today } from "../format";
+import { addDays, attendanceRate, fmtShort, lastRecited, num, pct, today } from "../format";
 import { countAyahs, fmtRange, valid } from "../quran";
 import { readRange } from "../range";
 import { Card, Empty, qOption } from "../ui";
@@ -19,6 +19,9 @@ const SPANS = [
  *
  * والشبكة أصدق من رقمٍ واحد: نسبةُ الحضور تخفي أين وقع الغياب،
  * والعينُ تلتقط من الصفّ ما لا يلتقطه من النسبة.
+ *
+ * وجدولٌ واحد لا جدولان: موضعُ الطالب وقدرُ ما حفظ في صفّه نفسه،
+ * فلا تُعاد أسماؤهم في قائمةٍ ثانية تحتها.
  */
 export function Records({
   circle,
@@ -73,12 +76,19 @@ export function Records({
                 </th>
               ))}
               <th className="ps-3 pb-2 text-[11px] font-medium text-q-dim">الحضور</th>
+              <th className="ps-4 pb-2 text-start text-[11px] font-medium text-q-dim">آخر ما وصل</th>
             </tr>
           </thead>
           <tbody>
             {students.map((s) => {
               const mine = days.filter((d) => d.student_id === s.id);
               const rate = attendanceRate(mine);
+              /** موضعُه وقدرُ ما حفظ — في الصفّ نفسه لا في قائمةٍ ثانية */
+              const mem = readRange(lastRecited(mine), "mem");
+              const ayahs = mine.reduce((n, d) => {
+                const r = readRange(d, "mem");
+                return n + countAyahs(r.from, r.to);
+              }, 0);
               return (
                 <tr key={s.id} className="border-t border-q-line">
                   <td className="sticky start-0 bg-q-surface py-1.5 pe-3">
@@ -121,6 +131,16 @@ export function Records({
                       </span>
                     )}
                   </td>
+                  <td className="ps-4 text-xs">
+                    {valid(mem.from) ? (
+                      <span className="flex min-w-0 items-baseline gap-2">
+                        <span className="truncate text-q-dim">{fmtRange(mem.from, mem.to)}</span>
+                        <span className="mark shrink-0 text-[10px] text-q-faint">{num(ayahs)} آية</span>
+                      </span>
+                    ) : (
+                      <span className="text-q-faint">—</span>
+                    )}
+                  </td>
                 </tr>
               );
             })}
@@ -141,40 +161,6 @@ export function Records({
             <span className="inline-block size-2.5 rounded-[3px] bg-q-raised" />
             لم يُحضَّر
           </span>
-        </div>
-      </Card>
-
-      {/* أين وصل كلٌّ منهم */}
-      <Card className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold text-q-dim">أين وصل كلٌّ منهم</h3>
-        <div className="flex flex-col divide-y divide-q-line">
-          {students.map((s) => {
-            const mine = days
-              .filter((d) => d.student_id === s.id)
-              .sort((a, b) => b.day.localeCompare(a.day));
-            const last = mine.find((d) => d.mem_from_s !== null) ?? null;
-            const mem = readRange(last, "mem");
-            const ayahs = mine.reduce((n, d) => {
-              const r = readRange(d, "mem");
-              return n + countAyahs(r.from, r.to);
-            }, 0);
-
-            return (
-              <button
-                key={s.id}
-                onClick={() => onOpenStudent(s)}
-                className="flex items-center gap-3 py-2 text-start transition-colors hover:text-q-brand"
-              >
-                <span className="w-32 shrink-0 truncate text-xs font-medium">{s.name}</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-q-dim">
-                  {valid(mem.from) ? fmtRange(mem.from, mem.to) : "—"}
-                </span>
-                <span className="mark shrink-0 text-[10px] text-q-faint">
-                  {num(ayahs)} آية
-                </span>
-              </button>
-            );
-          })}
         </div>
       </Card>
     </div>

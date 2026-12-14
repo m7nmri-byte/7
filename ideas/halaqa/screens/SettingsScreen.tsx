@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import type { Circle, Plan, Settings, Student, Teacher } from "../types";
+import type { Circle, CircleTeacher, Plan, Settings, Student, Teacher } from "../types";
 import { ATTENDANCE, KIND, RATING } from "../types";
 import { fetchDays, saveSettings } from "../db";
 import { addDays, fmtDay, num, today } from "../format";
 import { fmtRange } from "../quran";
 import { readRange } from "../range";
-import { Card, qField, qGhost, qOption, qPrimary } from "../ui";
+import { Card, qField, qGhost, qOption } from "../ui";
+import { Circles } from "./Circles";
 
 export function SettingsScreen({
   settings,
   circles,
   teachers,
+  links,
   students,
   plans,
   onChanged,
@@ -20,6 +22,7 @@ export function SettingsScreen({
   settings: Settings | null;
   circles: Circle[];
   teachers: Teacher[];
+  links: CircleTeacher[];
   students: Student[];
   plans: Plan[];
   onChanged: () => void;
@@ -122,6 +125,15 @@ export function SettingsScreen({
         </label>
       </Card>
 
+      {/* الحلقاتُ ومعلّموها تُفتح مرّةً في السنة، فمكانُها هنا لا لسانٌ دائم */}
+      <Circles
+        circles={circles}
+        teachers={teachers}
+        links={links}
+        students={students}
+        onChanged={onChanged}
+      />
+
       <Card className="flex flex-col gap-3">
         <h3 className="text-xs font-semibold text-q-dim">بوّابة الطالب</h3>
         <p className="text-[11px] leading-relaxed text-q-faint">
@@ -156,10 +168,6 @@ export function SettingsScreen({
           {saved ? "حُفظ" : "جارٍ الحفظ…"}
         </p>
       )}
-
-      <button onClick={() => void commit({ owner_name: name })} disabled={busy} className={`${qPrimary} self-center`}>
-        احفظ
-      </button>
     </div>
   );
 }
