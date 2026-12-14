@@ -19,7 +19,7 @@ import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDa
 import { fmtRange, valid } from "../quran";
 import type { Spot } from "../quran";
 import type { Range } from "../range";
-import { lastStop, rangeKey, rangeValues, readRange } from "../range";
+import { EMPTY, lastStop, rangeKey, rangeValues, readRange } from "../range";
 import { RangeField } from "../RangeField";
 import { Empty, qField, qGhost, qOption, qQuiet } from "../ui";
 
@@ -296,6 +296,8 @@ function StudentRow({
 }) {
   const [busy, setBusy] = useState(false);
   const [more, setMore] = useState(false);
+  /** الجانبُ المفتوح — واحدٌ لا اثنان */
+  const [open, setOpen] = useState<Track | null>(null);
 
   const attendance = record?.attendance ?? null;
   const kind = record?.kind ?? null;
@@ -382,11 +384,15 @@ function StudentRow({
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-q-line pt-2">
           {(["mem", "rev"] as Track[]).map((t) => {
             const on = hasTrack(kind, t);
+            const done = valid(readRange(record, t).from);
             return (
               <button
                 key={t}
                 disabled={busy}
-                onClick={() => void put({ kind: toggleTrack(kind, t) })}
+                onClick={() => {
+                  if (!on) void put({ kind: toggleTrack(kind, t) });
+                  setOpen(open === t ? null : t);
+                }}
                 className={
                   "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors " +
                   (on
@@ -395,6 +401,7 @@ function StudentRow({
                 }
               >
                 {TRACK_LABEL[t]}
+                {done && <span className="ms-1">✓</span>}
               </button>
             );
           })}
@@ -408,22 +415,21 @@ function StudentRow({
         </div>
       )}
 
-      {/* ما فُتح من الجانبين يُدوَّن */}
-      {recites && kind && (
-        <div className="mt-3 flex flex-col gap-3">
-          {(["mem", "rev"] as Track[])
-            .filter((t) => hasTrack(kind, t))
-            .map((t) => (
-              <TrackLine
-                key={`${t}-${day}`}
-                track={t}
-                value={readRange(record, t)}
-                stop={stops[t]}
-                assigned={asg[t]}
-                onChange={setRange(t, false, day)}
-              />
-            ))}
-        </div>
+      {/* الجانبُ المفتوح وحده يُدوَّن، وما طُوي لا يشغل مكانًا */}
+      {recites && open && hasTrack(kind, open) && (
+        <TrackPanel
+          key={`${open}-${day}`}
+          track={open}
+          value={readRange(record, open)}
+          stop={stops[open]}
+          assigned={asg[open]}
+          onChange={setRange(open, false, day)}
+          onDone={() => setOpen(null)}
+          onDrop={() => {
+            void put({ ...rangeValues(open, false, EMPTY), kind: toggleTrack(kind, open) });
+            setOpen(null);
+          }}
+        />
       )}
 
       {/* التفصيل — لا يُفتح إلّا بطلب */}
@@ -496,56 +502,36 @@ function StudentRow({
 }
 
 /**
- * سطرُ جانبٍ فُتح.
+ * لوحُ الجانب المفتوح.
  *
- * ما دُوّن يُعرض سطرًا واحدًا ومعه «عدّل»، فلا تبقى أربعة حقولٍ
- * مفتوحةً لعشرين طالبًا بعد الفراغ منهم. وما لم يُدوَّن تُفتح
- * حقولُه فورًا — إذ فتحُ الجانب هو طلبُ التدوين.
+ * واحدٌ يُفتح والآخر يُطوى: فلا تبقى حقولُ الحفظ والمراجعة
+ * مفتوحةً معًا، ولا يبقى ما دُوّن معروضًا طولَ الوقت. وعلامتُه
+ * صحٌّ على اسم الجانب فوقه.
  *
- * والانطواءُ من نفسه حين تُغادر الحقول وقد تمّ المدى: كان له
- * زرُّ «تمّ» يُضغط، وما تمّ لا يحتاج إقرارًا.
+ * وفيه زرّان: «صح» يطويه، وسلّةٌ تمحو ما دُوّن وترفع الجانب
+ * كلَّه — فمن أخطأ في وِردٍ عاد إليه ومحاه.
  */
-function TrackLine({
+function TrackPanel({
   track,
   value,
   stop,
   assigned,
   onChange,
+  onDone,
+  onDrop,
 }: {
   track: Track;
   value: Range;
   stop: Spot | null;
   assigned: Range;
   onChange: (next: Range) => void;
+  onDone: () => void;
+  onDrop: () => void;
 }) {
   const done = valid(value.from);
-  const [editing, setEditing] = useState(false);
-  const open = editing || !done;
-
-  if (!open) {
-    return (
-      <button
-        onClick={() => setEditing(true)}
-        className="flex w-full items-center gap-2 rounded-lg bg-q-raised px-3 py-3 text-start transition-colors hover:bg-q-brand-soft"
-      >
-        <span className="min-w-0 flex-1 truncate text-sm">
-          <span className="text-q-faint">{TRACK_LABEL[track]} </span>
-          {fmtRange(value.from, value.to)}
-        </span>
-        <span className="shrink-0 rounded-lg border border-q-line bg-q-surface px-3 py-1.5 text-xs font-medium text-q-dim">
-          عدّل
-        </span>
-      </button>
-    );
-  }
 
   return (
-    <div
-      className="flex flex-col gap-1.5 rounded-lg bg-q-raised/50 p-3"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditing(false);
-      }}
-    >
+    <div className="mt-3 flex flex-col gap-2 rounded-lg bg-q-raised/50 p-3">
       <RangeField
         key={rangeKey(value)}
         label={TRACK_LABEL[track]}
@@ -554,14 +540,36 @@ function TrackLine({
         onChange={onChange}
       />
 
-      {valid(assigned.from) && !done && (
+      <div className="flex items-center gap-2">
         <button
-          onClick={() => onChange(assigned)}
-          className="self-start rounded-lg bg-q-brand-soft px-3 py-1.5 text-xs font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+          onClick={onDone}
+          aria-label="تمّ"
+          className="rounded-lg bg-q-brand px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-q-brand-deep"
         >
-          كما طُلب: {fmtRange(assigned.from, assigned.to)}
+          ✓
         </button>
-      )}
+
+        {valid(assigned.from) && !done && (
+          <button
+            onClick={() => onChange(assigned)}
+            className="rounded-lg bg-q-brand-soft px-3 py-1.5 text-xs font-medium text-q-brand transition-colors hover:bg-q-brand hover:text-white"
+          >
+            كما طُلب: {fmtRange(assigned.from, assigned.to)}
+          </button>
+        )}
+
+        {/* النقرُ لا يُخرج التركيز من الحقل، فلا يُحفظ ما كُتب ثمّ يُمحى */}
+        <button
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onDrop}
+          aria-label={`احذف ${TRACK_LABEL[track]}`}
+          className="ms-auto rounded-lg border border-q-line px-3 py-2 text-q-faint transition-colors hover:border-q-danger hover:text-q-danger"
+        >
+          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }
