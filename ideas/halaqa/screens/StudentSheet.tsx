@@ -93,12 +93,8 @@ export function StudentSheet({
       onClose={onClose}
       title={
         <div className="flex min-w-0 flex-col gap-0.5">
-          <input
-            {...text("name")}
-            aria-label="اسم الطالب"
-            className="w-full truncate rounded-lg bg-transparent px-1 py-0.5 text-sm font-bold text-q-text outline-none transition-colors hover:bg-q-raised focus:bg-q-raised"
-          />
-          <span className="truncate px-1 text-[11px] text-q-faint">
+          <h2 className="truncate text-sm font-bold">{student.name}</h2>
+          <span className="truncate text-[11px] text-q-faint">
             {student.phone && <span className="mark">{student.phone}</span>}
             {student.guardian_name && ` · وليّه ${student.guardian_name}`}
             {!student.is_active && <span className="text-q-danger"> · موقوف</span>}
@@ -141,12 +137,18 @@ export function StudentSheet({
           onClick={() => setMore((v) => !v)}
           className="text-[11px] text-q-faint transition-colors hover:text-q-brand"
         >
-          {more ? "أخفِ التفصيل" : "تفصيل — كلّه اختياريّ"}
+          {more ? "أخفِ" : "تفصيل وتعديل"}
         </button>
       </div>
 
       {more && (
         <div className="flex flex-col gap-3">
+          {/* الاسمُ حقلٌ بيّنٌ لا عنوانٌ يُنقر: كان في الترويسة بلا حدٍّ فلا يُعرف أنّه يُحرَّر */}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs text-q-dim">اسم الطالب</span>
+            <input {...text("name")} className={`${qField} text-sm font-semibold`} />
+          </label>
+
           {circles.length > 1 && (
             <div className="flex flex-wrap gap-1.5">
               {circles.map((c) => (
