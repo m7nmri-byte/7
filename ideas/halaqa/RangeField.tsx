@@ -1,29 +1,23 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ayahCount, findSurah, fmtRange, surahName, valid } from "./quran";
+import { ayahCount, fmtRange, surahName, valid } from "./quran";
 import type { Spot } from "./quran";
 import type { Range } from "./range";
-import { sameRange, suggestFrom } from "./range";
+import { sameRange, sameSpot, suggestFrom } from "./range";
+import { SurahBox } from "./SurahBox";
 import { qField } from "./ui";
 
 /**
  * مدًى يُكتب باليد، والمقترحُ يُعرض ولا يُفرض.
  *
- * كانت قوائمَ منسدلة تملأ نفسها: تختار السورة فتضع لك الآية
- * الأولى وآخر السورة. وذلك يُسرع من يوافقه ويُعنت من يخالفه —
- * ومئةٌ وأربع عشرة سورةً في قائمةٍ تُمرَّر عنتٌ وحده.
+ * تكتب «واق» فتُقترح الواقعة، وتكتب الآية رقمًا. وما يُكتب يبقى
+ * في الحقل حتى تُغادر الحقول كلّها، فيُرفع مرّةً واحدة — ولا
+ * يُرسَل كلُّ حرفٍ فيعود ليمحو ما تحت يدك.
  *
- * فصارت حقولًا فارغةً تُكتب: تكتب «واق» فتُقترح الواقعة، وتكتب
- * الآية رقمًا. ولا يُملأ حقلٌ من تلقائه.
- *
- * وما يُكتب يبقى في الحقل حتى يُغادَر.
- *
- * كان كلُّ حرفٍ يُرسَل إلى قاعدة البيانات، والحقلُ يُعرض ما فيها
- * لا ما كُتب فيه. فإذا كتبتَ رقمًا أعادت الشاشةُ رسمَ نفسها قبل
- * أن يصل الرقمُ ويعود، فتعرض الفارغَ الذي كان — فيختفي ما
- * كتبتَه تحت يدك. فصار المدى يُكتب هنا ويُرفع مرّةً عند مغادرة
- * الحقول كلّها، كما يُفعل في بقيّة أنظمة الموقع.
+ * و«إلى» تُملأ بنفس «من» بالضبط حين تُكتب: فأكثرُ الوِرد في
+ * سورةٍ واحدة، والغالبُ أن يُعدَّل رقمُ الآية وحده. فإن حرّرتَها
+ * بيدك لم تَعُد تتبع «من» — ما حرّرتَه لك لا يُنتزع منك.
  */
 export function RangeField({
   label,
@@ -34,15 +28,15 @@ export function RangeField({
 }: {
   label: string;
   value: Range;
-  /** آخرُ موضعٍ بلغه في هذا الجانب — منه يُبنى المقترح */
+  /** آخرُ موضعٍ بلغه في هذا الجانب — منه يُبنى المقترح وعليه تُظلَّل القائمة */
   stop: Spot | null;
   onChange: (next: Range) => void;
   compact?: boolean;
 }) {
   /**
    * ما في الحقول الآن. يبدأ ممّا في السجلّ، ثمّ هو وحده المرجع
-   * حتى يُرفع — فلا يُنازعه ما لم يصل بعد. وإن تبدّل المدى من
-   * خارج الحقل رُكِّب الحقلُ من جديد بمفتاحه، فيبدأ ممّا صار.
+   * حتى يُرفع. وإن تبدّل المدى من خارج الحقل رُكِّب الحقلُ من
+   * جديد بمفتاحه، فيبدأ ممّا صار.
    */
   const [range, setRange] = useState<Range>(value);
   const sent = useRef<Range>(value);
@@ -64,9 +58,16 @@ export function RangeField({
     onChange(next);
   };
 
+  /** «من» تجرّ «إلى» ما دامت تابعةً لها ولم تُحرَّر بيدٍ */
+  const setFrom = (next: Spot | null) =>
+    setRange((r) => ({
+      from: next,
+      to: !r.to || sameSpot(r.to, r.from) ? next : r.to,
+    }));
+
   const suggestion = suggestFrom(stop);
   const canContinue = !valid(from);
-  const canFinish = Boolean(from?.s) && !valid(to);
+  const atEnd = Boolean(from?.s && to?.s === from.s && to.a === ayahCount(from.s));
 
   return (
     <div
@@ -84,7 +85,7 @@ export function RangeField({
         ) : (
           canContinue && (
             <Hint
-              onClick={() => commit({ from: suggestion, to: null })}
+              onClick={() => commit({ from: suggestion, to: suggestion })}
               text={stop ? `تابِع من ${surahName(suggestion.s)} ${suggestion.a}` : "ابدأ من الفاتحة 1"}
             />
           )
@@ -95,20 +96,22 @@ export function RangeField({
         <SurahBox
           placeholder="من سورة"
           size={size}
-          surah={from?.s ?? null}
-          onPick={(s) => setRange({ from: s ? { s, a: from?.a ?? 0 } : null, to })}
+          value={from?.s ?? null}
+          hint={stop?.s ?? null}
+          onPick={(s) => setFrom(s ? { s, a: from?.a ?? 0 } : null)}
         />
         <AyahBox
           placeholder="آية"
           size={size}
           surah={from?.s ?? null}
           ayah={from?.a ?? null}
-          onPick={(a) => setRange({ from: from?.s ? { s: from.s, a: a ?? 0 } : from, to })}
+          onPick={(a) => setFrom(from?.s ? { s: from.s, a: a ?? 0 } : from)}
         />
         <SurahBox
           placeholder="إلى سورة"
           size={size}
-          surah={to?.s ?? null}
+          value={to?.s ?? null}
+          hint={from?.s ?? null}
           onPick={(s) => setRange({ from, to: s ? { s, a: to?.a ?? 0 } : null })}
         />
         <AyahBox
@@ -121,7 +124,7 @@ export function RangeField({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {canFinish && from && (
+        {from?.s && !atEnd && (
           <Hint
             onClick={() => commit({ from, to: { s: from.s, a: ayahCount(from.s) } })}
             text={`إلى آخر ${surahName(from.s)} (${ayahCount(from.s)})`}
@@ -149,54 +152,6 @@ function Hint({ text, onClick }: { text: string; onClick: () => void }) {
     >
       {text}
     </button>
-  );
-}
-
-/**
- * اسمُ سورةٍ يُكتب.
- *
- * ويُحتفظ بما كُتب كما كُتب ما دام يُكتب، فلا يُصحَّح الحرفُ تحت
- * اليد. فإذا فُرغ منه حُوّل إلى رقمه إن عُرف، وإلّا بقي النصّ
- * وعليه علامةٌ أنّه لم يُعرف.
- */
-function SurahBox({
-  placeholder,
-  size,
-  surah,
-  onPick,
-}: {
-  placeholder: string;
-  size: string;
-  surah: number | null;
-  onPick: (s: number | null) => void;
-}) {
-  const [typed, setTyped] = useState<string | null>(null);
-  const shown = typed ?? (surah ? surahName(surah) : "");
-  const unknown = typed !== null && typed.trim() !== "" && findSurah(typed) === null;
-
-  return (
-    <input
-      list="hal-surahs"
-      value={shown}
-      placeholder={placeholder}
-      spellCheck={false}
-      onChange={(e) => {
-        const v = e.target.value;
-        setTyped(v);
-        const hit = findSurah(v);
-        if (hit) {
-          if (hit !== surah) onPick(hit);
-        } else if (!v.trim()) {
-          onPick(null);
-        }
-      }}
-      onBlur={() => {
-        // ما عُرف يُعرض باسمه التامّ، وما لم يُعرف يبقى كما كُتب وعليه العلامة
-        if (typed !== null && (!typed.trim() || findSurah(typed))) setTyped(null);
-      }}
-      className={`${qField} ${size} min-w-0 ${unknown ? "border-q-warn" : ""}`}
-      aria-label={placeholder}
-    />
   );
 }
 
@@ -232,6 +187,7 @@ function AyahBox({
       max={max}
       value={shown}
       placeholder={max ? `${placeholder} 1–${max}` : placeholder}
+      onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => {
         const v = e.target.value;
         setTyped(v);

@@ -206,6 +206,24 @@ const FOLDED = SURAHS.map((s) => fold(s.name));
  * وحدَه — فلو احتمل الحرفُ سورتين لم يُخمَّن، إذ تخمينٌ خاطئ في
  * موضعِ حفظٍ أسوأ من لا شيء.
  */
+/**
+ * كلُّ ما يُشبه ما كُتب، مرتَّبًا: ما بدأ به أوّلًا ثمّ ما تضمّنه.
+ * وهذه للقائمة المعروضة، بخلاف findSurah الذي لا يُعطي إلّا
+ * الواحدَ المتعيِّن — فالقائمة تعرض ما يحتمل، والاختيار يُعيّن.
+ */
+export function matchSurahs(text: string): number[] {
+  const f = fold(text);
+  if (!f) return SURAHS.map((_, i) => i + 1);
+
+  const starts: number[] = [];
+  const inside: number[] = [];
+  FOLDED.forEach((n, i) => {
+    if (n.startsWith(f)) starts.push(i + 1);
+    else if (n.includes(f)) inside.push(i + 1);
+  });
+  return [...starts, ...inside];
+}
+
 export function findSurah(text: string): number | null {
   const f = fold(text);
   if (!f) return null;

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ayahCount, findSurah, fmtSpot, surahName, valid } from "./quran";
+import { ayahCount, fmtSpot, valid } from "./quran";
 import type { Spot } from "./quran";
+import { SurahBox } from "./SurahBox";
 import { qField } from "./ui";
 
 const same = (a: Spot | null, b: Spot | null) =>
@@ -26,13 +27,9 @@ export function SpotField({
 }) {
   const [spot, setSpot] = useState<Spot | null>(value);
   const sent = useRef<Spot | null>(value);
-
-  const [typedSurah, setTypedSurah] = useState<string | null>(null);
   const [typedAyah, setTypedAyah] = useState<string | null>(null);
 
-  const shownSurah = typedSurah ?? (spot?.s ? surahName(spot.s) : "");
   const shownAyah = typedAyah ?? (spot?.a ? String(spot.a) : "");
-  const unknown = typedSurah !== null && typedSurah.trim() !== "" && findSurah(typedSurah) === null;
   const max = spot?.s ? ayahCount(spot.s) : undefined;
 
   const flush = () => {
@@ -54,27 +51,10 @@ export function SpotField({
       </div>
 
       <div className="grid grid-cols-2 gap-1.5">
-        <input
-          list="hal-surahs"
-          value={shownSurah}
+        <SurahBox
           placeholder="السورة"
-          spellCheck={false}
-          onChange={(e) => {
-            const v = e.target.value;
-            setTypedSurah(v);
-            const hit = findSurah(v);
-            if (hit) {
-              if (hit !== spot?.s) setSpot({ s: hit, a: spot?.a ?? 0 });
-            } else if (!v.trim()) {
-              setSpot(null);
-            }
-          }}
-          onBlur={() => {
-            if (typedSurah !== null && (!typedSurah.trim() || findSurah(typedSurah)))
-              setTypedSurah(null);
-          }}
-          className={`${qField} py-2 text-sm ${unknown ? "border-q-warn" : ""}`}
-          aria-label={`${label} — السورة`}
+          value={spot?.s ?? null}
+          onPick={(s) => setSpot(s ? { s, a: spot?.a ?? 0 } : null)}
         />
 
         <input
@@ -84,6 +64,7 @@ export function SpotField({
           max={max}
           value={shownAyah}
           placeholder={max ? `آية 1–${max}` : "آية"}
+          onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => {
             const v = e.target.value;
             setTypedAyah(v);

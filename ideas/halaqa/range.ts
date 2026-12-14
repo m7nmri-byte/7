@@ -17,7 +17,7 @@ export type Range = { from: Spot | null; to: Spot | null };
 export const EMPTY: Range = { from: null, to: null };
 
 /** هل الموضعان واحد؟ — يُعرف به هل تبدّل ما في الحقل فيُرفع */
-const sameSpot = (a: Spot | null, b: Spot | null) =>
+export const sameSpot = (a: Spot | null, b: Spot | null) =>
   (a?.s ?? null) === (b?.s ?? null) && (a?.a ?? null) === (b?.a ?? null);
 
 export const sameRange = (a: Range, b: Range) =>

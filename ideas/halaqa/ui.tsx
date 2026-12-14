@@ -1,7 +1,6 @@
 "use client";
 
 import { clearWrite, readCause, useFailures } from "@/lib/failures";
-import { SURAHS } from "./quran";
 import { SECTIONS, type SectionKey } from "./nav";
 
 /**
@@ -14,17 +13,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div data-hal className="flex min-h-dvh flex-col bg-q-bg text-q-text">
       {children}
-
-      {/*
-       * قائمةُ السور تخدم كلّ حقول الموقع، فتُكتب هنا مرّةً.
-       * كانت تُكتب داخل كلّ حقل، فتتكرّر مئةٌ وأربع عشرة سورةً
-       * بعدد الحقول المفتوحة — ويتكرّر معها المُعرِّف نفسه.
-       */}
-      <datalist id="hal-surahs">
-        {SURAHS.map((s) => (
-          <option key={s.name} value={s.name} />
-        ))}
-      </datalist>
     </div>
   );
 }
