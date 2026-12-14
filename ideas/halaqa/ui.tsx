@@ -30,22 +30,33 @@ export function TopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-q-line bg-q-surface/95 backdrop-blur-md">
-      <div className="mx-auto w-full max-w-[1600px] px-6 pt-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[11px] font-semibold tracking-widest text-q-brand">حلقتي</span>
-            <span className="mark text-2xl font-bold tabular-nums">{headline}</span>
+      {/*
+       * ترويسةٌ تنكمش في الجوال.
+       *
+       * كانت سطرًا للاسم بخطٍّ كبير، وسطرًا للعدد، وسطرًا
+       * للألسنة — ثلاثةٌ تأخذ ربعَ الشاشة قبل أن يُرى طالب.
+       * فصار الاسمُ والعددُ في سطرٍ واحد، والخطُّ على قدره.
+       */}
+      <div className="mx-auto w-full max-w-[1600px] px-4 pt-2.5 sm:px-6 sm:pt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="shrink-0 text-[10px] font-semibold tracking-widest text-q-brand">
+              حلقتي
+            </span>
+            <span className="mark truncate text-base font-bold tabular-nums sm:text-2xl">
+              {headline}
+            </span>
           </div>
-          <span className="pb-1 text-[11px] text-q-dim">{caption}</span>
+          <span className="shrink-0 text-[11px] text-q-dim">{caption}</span>
         </div>
 
-        <nav className="-mx-1 mt-3 flex gap-1 overflow-x-auto">
+        <nav className="-mx-1 mt-1.5 flex gap-0.5 overflow-x-auto sm:mt-3 sm:gap-1">
           {SECTIONS.map((s) => (
             <button
               key={s.key}
               onClick={() => onGo(s.key)}
               className={
-                "shrink-0 border-b-2 px-3 pb-2.5 pt-1 text-xs transition-colors " +
+                "shrink-0 border-b-2 px-2.5 pb-2 pt-1 text-[11px] transition-colors sm:px-3 sm:pb-2.5 sm:text-xs " +
                 (section === s.key
                   ? "border-q-brand font-semibold text-q-brand"
                   : "border-transparent text-q-dim hover:text-q-text")
@@ -61,7 +72,9 @@ export function TopBar({
 }
 
 export function Body({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">{children}</main>;
+  return (
+    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-3 sm:px-6 sm:py-6">{children}</main>
+  );
 }
 
 /** شريط يعترف بما تعذّر — فلا تظهر شاشةٌ ممنوعة كشاشةٍ فارغة */
