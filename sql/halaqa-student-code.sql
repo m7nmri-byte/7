@@ -37,4 +37,8 @@ begin
   end if;
 end $$;
 
+-- المتتاليةُ تُقرأ وتُمضى بالدور الداخل، وإلّا رُدَّ كلُّ إدراجٍ
+-- بـ«permission denied for sequence» — فالافتراضُ يُنفَّذ بدوره هو.
+grant usage, select on sequence public.hal_student_code to authenticated;
+
 notify pgrst, 'reload schema';
