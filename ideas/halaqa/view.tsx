@@ -12,7 +12,7 @@ import {
   save,
 } from "./db";
 import { useLive } from "./hooks";
-import { addDays, num, today } from "./format";
+import { addDays, byName, num, today } from "./format";
 import { Body, FailureBar, Loading, Shell, TopBar } from "./ui";
 import type { SectionKey } from "./nav";
 import { CircleScreen } from "./screens/Circle";
@@ -62,7 +62,10 @@ export default function HalaqaView() {
 
   /** طلّاب الحلقة المعروضة، المفعَّلون وحدهم — للترويسة وللسجلّ */
   const inCircle = useMemo(
-    () => studentList.filter((s) => s.is_active && circle && s.circle_id === circle.id),
+    () =>
+      studentList
+        .filter((s) => s.is_active && circle && s.circle_id === circle.id)
+        .sort(byName),
     [studentList, circle],
   );
 

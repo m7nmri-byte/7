@@ -6,6 +6,17 @@ const nf = new Intl.NumberFormat("ar-SA-u-nu-latn");
 export const num = (n: number) => nf.format(Number(n) || 0);
 export const pct = (n: number) => `${Math.round(n)}%`;
 
+/**
+ * ترتيبُ الأسماء عربيًّا.
+ *
+ * بترتيب المعجم لا بترتيب الإضافة: فالمعلّم يبحث عن اسمٍ في
+ * قائمةٍ لا يحفظ متى أُضيف صاحبُه. والتشكيلُ وهمزاتُ الألف لا
+ * تُفرّق بين اسمين.
+ */
+const collator = new Intl.Collator("ar", { sensitivity: "base", numeric: true });
+export const byName = (a: { name: string }, b: { name: string }) =>
+  collator.compare(a.name, b.name);
+
 /* ===================== أيّام ===================== */
 
 export function today(): string {

@@ -12,7 +12,18 @@ import {
   withTrack,
 } from "../types";
 import { patch, putDay, save } from "../db";
-import { addDays, byStudentDay, dayKey, fmtDay, fmtWeekday, isFuture, num, relDay, today } from "../format";
+import {
+  addDays,
+  byName,
+  byStudentDay,
+  dayKey,
+  fmtDay,
+  fmtWeekday,
+  isFuture,
+  num,
+  relDay,
+  today,
+} from "../format";
 import { fmtRange, fmtSpot, valid } from "../quran";
 
 import type { Range } from "../range";
@@ -79,12 +90,19 @@ export function CircleScreen({
    */
   const roster = useMemo(() => {
     const mine = students.filter((s) => s.is_active && circle && s.circle_id === circle.id);
-    const absent = (st: Student) => index.get(dayKey(st.id, day))?.attendance === "absent";
-    return [...mine].sort((a, b) => Number(absent(a)) - Number(absent(b)));
+    /** من لا تسميعَ معه اليوم — غائبًا كان أو مستأذنًا */
+    const away = (st: Student) => {
+      const a = index.get(dayKey(st.id, day))?.attendance;
+      return a === "absent" || a === "excused" ? 1 : 0;
+    };
+    return [...mine].sort((x, y) => away(x) - away(y) || byName(x, y));
   }, [students, circle, index, day]);
 
   const stopped = useMemo(
-    () => students.filter((s) => !s.is_active && circle && s.circle_id === circle.id),
+    () =>
+      students
+        .filter((s) => !s.is_active && circle && s.circle_id === circle.id)
+        .sort(byName),
     [students, circle],
   );
 
